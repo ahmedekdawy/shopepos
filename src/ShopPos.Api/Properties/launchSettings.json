@@ -4,9 +4,10 @@
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Cors__Origins__0": "http://localhost:4200"
       },
-      "applicationUrl": "https://localhost:56673;http://localhost:56674"
+      "applicationUrl": "https://localhost:7043;http://localhost:7044"
     }
   }
 }
