@@ -3,10 +3,11 @@ import { DOCUMENT, Injectable, inject } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
 import { throwError } from 'rxjs';
 
+export const API_BASE = 'https://localhost:7043/api/v1/';
 export const requiredText = () =>
   new FormControl('', { nonNullable: true, validators: Validators.required });
 export const privateApi: HttpInterceptorFn = (request, next) => {
-  if (!request.url.startsWith('/api/v1/')) return next(request);
+  if (!request.url.startsWith(API_BASE)) return next(request);
   const document = inject(DOCUMENT);
   if (!navigator.onLine) return throwError(() => new Error('offline'));
   return next(
@@ -21,6 +22,6 @@ export const privateApi: HttpInterceptorFn = (request, next) => {
 export class Api {
   private readonly http = inject(HttpClient);
   request<T>(method: string, path: string, body?: unknown) {
-    return this.http.request<T>(method, '/api/v1/' + path, { body });
+    return this.http.request<T>(method, API_BASE + path, { body, withCredentials: true });
   }
 }

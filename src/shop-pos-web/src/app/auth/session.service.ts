@@ -2,7 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, firstValueFrom, from, switchMap, throwError } from 'rxjs';
-import { Api } from '../shared/api';
+import { API_BASE, Api } from '../shared/api';
 
 export interface Profile {
   shop?: { nameAr: string | null; nameEn: string | null; logoFileId?: string };
@@ -74,8 +74,9 @@ export class Session {
     );
   }
   private async exchange(action: string) {
-    const response = await fetch('/api/v1/auth/' + action, {
+    const response = await fetch(API_BASE + 'auth/' + action, {
       method: 'POST',
+      credentials: 'include',
       cache: 'no-store',
       headers: { 'X-CSRF': this.proof(), 'ngsw-bypass': '1' },
     });
@@ -124,7 +125,7 @@ export class Session {
 }
 
 export const sessionInterceptor: HttpInterceptorFn = (r, next) => {
-  if (!r.url.startsWith('/api/v1/') || r.url.includes('/auth/') || r.url.includes('/registrations'))
+  if (!r.url.startsWith(API_BASE) || r.url.includes('/auth/') || r.url.includes('/registrations'))
     return next(r);
   const session = inject(Session);
   if (!session.bearer) return next(r);

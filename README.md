@@ -97,14 +97,14 @@ your vault's secret injector. Keep values outside the working tree.
 | PGPASSWORD | Local PostgreSQL password when using the development connection string |
 | Jwt__SigningKey | Private base64 signing key, at least 32 random bytes |
 | Jwt__Issuer, Jwt__Audience | API issuer and PWA audience |
-| Cors__Origins__0 | Allowed HTTPS web origin, locally https://localhost:4200 |
+| Cors__Origins__0 | Allowed web origin, locally http://localhost:4200 |
 | Bootstrap__Id (stable UUID), Bootstrap__UserName, Bootstrap__Password | Initial platform principal only |
 | Storage__Provider, Storage__Root | Local and an absolute private directory outside the web root |
 | Vapid__Subject, Vapid__PublicKey, Vapid__PrivateKey | Web Push contact and key pair |
 
-Use a trusted development certificate for localhost. The Node proxy needs
-to trust the API certificate too. Use NODE_EXTRA_CA_CERTS with the trusted
-public PEM if the local CA is absent from Node's trust store.
+Use a trusted development certificate for localhost so the browser accepts
+the API at https://localhost:7043. Angular calls the API directly
+(API_BASE in src/shop-pos-web/src/app/shared/api.ts); there is no dev proxy.
 
 ```powershell
 dotnet dev-certs https --trust
@@ -117,19 +117,18 @@ dotnet ef database update --project src/ShopPos.Infrastructure --startup-project
 dotnet run --project src/ShopPos.Api --no-launch-profile --urls https://localhost:7043
 ```
 
-Start the Angular development server in a second terminal. Provide a trusted
-localhost certificate and private key outside the project via the CLI flags.
+Start the Angular development server in a second terminal.
 
 ```powershell
 Set-Location src/shop-pos-web
 npm ci
 npm test -- --watch=false
 npm run build -- --configuration production
-npm start -- --ssl --ssl-cert "$env:SHOPPOS_CERT" --ssl-key "$env:SHOPPOS_KEY" --proxy-config proxy.conf.json
+npm start
 ```
 
-Open https://localhost:4200. The proxy forwards /api/** to
-https://localhost:7043 with certificate verification enabled. For installed
+Open http://localhost:4200. Angular calls https://localhost:7043/api/v1/
+directly; set Cors__Origins__0 to http://localhost:4200 for the API. For installed
 PWA checks serve the production output and API under one trusted HTTPS
 origin. See [feature verification](specs/001-foundation-identity-permissions/quickstart.md)
 for migrations and device scenarios as those modules become available.

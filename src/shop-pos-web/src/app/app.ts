@@ -1,6 +1,7 @@
 import { RouterLink } from '@angular/router';
 import { Session } from './auth/session.service';
 import { HttpClient } from '@angular/common/http';
+import { API_BASE } from './shared/api';
 import { LanguageService } from './i18n/language.service';
 import { ShellComponent } from './shell/shell.component';
 import { Component, effect, inject, computed, signal } from '@angular/core';
@@ -36,7 +37,7 @@ export class App {
     this.logo.set('');
     if (!id || !this.session.allows('tenant_profile.manage')) return;
     const request = this.http
-      .get('/api/v1/uploads/' + id + '/content?size=64', { responseType: 'blob' })
+      .get(API_BASE + 'uploads/' + id + '/content?size=64', { responseType: 'blob', withCredentials: true })
       .subscribe({
         next: (blob) => this.logo.set(URL.createObjectURL(blob)),
         error: () => this.logo.set(''),

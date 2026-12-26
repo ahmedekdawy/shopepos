@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Screen, Named, text } from '../shared/screen';
+import { API_BASE } from '../shared/api';
 import { ActivatedRoute } from '@angular/router';
 import { UploadsComponent } from '../files/uploads.component';
 import { HttpClient } from '@angular/common/http';
@@ -129,7 +130,7 @@ export class TicketsComponent extends Screen {
       const path = this.platform
         ? this.path + '/' + item.id + '/attachment'
         : 'uploads/' + item.attachmentId + '/content';
-      const blob = await firstValueFrom(this.http.get('/api/v1/' + path, { responseType: 'blob' }));
+      const blob = await firstValueFrom(this.http.get(API_BASE + path, { responseType: 'blob', withCredentials: true }));
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
       link.download = 'attachment';
