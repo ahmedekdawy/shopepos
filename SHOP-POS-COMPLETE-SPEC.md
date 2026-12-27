@@ -287,7 +287,7 @@ Provide secure login and data-driven authorization that every later module uses:
   inside a tenant): `tenant` table, `tenant_id` on every tenant-owned
   table, EF Core global query filters, tenant resolved from the signed-in
   user (JWT claim) — never from client-supplied ids alone.
-- Platform super-admin role: manage tenants, approve proposed store types,
+- Platform super-admin role: view tenants, approve proposed store types,
   manage global lists; platform users are separate from tenant users.
 - Tenant onboarding: register shop, choose store type from the global list
   or propose a new store-type category (pending platform approval), set
@@ -674,7 +674,7 @@ tests/
 - Isolation integration tests: tenant A token cannot read/write tenant B
   users/roles/pages/settings by id or list; platform token can manage
   tenants but not tenant business data.
-- Tenant registration is self-service with platform approval (Ahmed, 2026-12-15): pending tenant has no business access and nothing public until approved.
+- Tenant registration is self-service with email activation only, no admin review (Ahmed, 2026-12-27): email is required, `pending_email` tenant has no business access and nothing public until the emailed link is clicked.
 
 
 ---
@@ -775,7 +775,7 @@ uploads -> tests/verify. Each task is small and testable.
 - [ ] T023 `tenant` + `store_type` entities/tables (snake_case), seed global
   store types, tenant_id on all tenant-owned tables, global query filters,
   tenant resolution from JWT claim.
-- [ ] T024 Platform super-admin: tenants CRUD, approve/reject proposed store
+- [ ] T024 Platform super-admin: tenants list, approve/reject proposed store
   types, global lists; separate from tenant roles/permissions.
 - [ ] T025 Tenant onboarding: register shop, choose/propose store type, seed
   tenant roles/permissions/pages/settings/branch, admin user creation.
@@ -1384,7 +1384,7 @@ Make the system safe to run in a real shop: backups/restore drills, deployment p
 
 **Feature Branch**: `009-marketplace-landing`
 **Created**: 2026-12-15
-**Status**: Clarified 2026-12-15 (OSM/Leaflet map, hide-price allowed, SEO prerender, self-service registration with platform approval) - ready for plan when its turn comes
+**Status**: Clarified 2026-12-15 (OSM/Leaflet map, hide-price allowed, SEO prerender, self-service registration with email activation) - ready for plan when its turn comes
 
 ## Goal
 
@@ -1458,7 +1458,7 @@ contact info, WhatsApp, and location on a map.
 1. ~~Map provider?~~ Resolved 2026-12-15 by Ahmed: **OpenStreetMap / Leaflet (free)** — no API key or per-load cost; tenant profile map and geolocation picker use Leaflet with OSM tiles, attribution shown.
 2. ~~Hide price?~~ Resolved 2026-12-15 by Ahmed: **tenant can hide price** — per-tenant setting with per-item override (`hide_price_on_landing`); hidden price shows "call for price" / «اتصل لمعرفة السعر» with mobile/WhatsApp actions, and the price value is not sent in the public API response at all.
 3. ~~SEO?~~ Resolved 2026-12-15 by Ahmed: **yes, SEO prerender** — landing, item details, and tenant profile pages are prerendered/SSR (Angular SSR for public routes) with bilingual meta tags, Open Graph, canonical slug URLs, sitemap of shared items/tenants, and structured data; the authenticated POS stays a client PWA.
-4. ~~Tenant registration?~~ Resolved 2026-12-15 by Ahmed: **self-service registration, platform approves** — shop registers (name, store type or proposed type, mobile/WhatsApp, admin user), tenant stays `pending` (no login to business data, nothing public) until platform admin approves; approval seeds roles/permissions/pages/settings and activates the tenant; rejection keeps an audit record with reason.
+4. ~~Tenant registration?~~ Resolved 2026-12-15 by Ahmed, revised 2026-12-27: **self-service registration, email activation only, no admin review** — shop registers (name, store type or proposed type, mobile/WhatsApp, admin user, required email), tenant stays `pending_email` (no login to business data, nothing public) until the emailed activation link is clicked; activation seeds roles/permissions/pages/settings and activates the tenant.
 
 ## Definition of Done
 

@@ -2,7 +2,7 @@
 
 **Feature Branch**: `009-marketplace-landing`
 **Created**: 2026-12-15
-**Status**: Clarified 2026-12-15 (OSM/Leaflet map, hide-price allowed, SEO prerender, self-service registration with platform approval) - ready for plan when its turn comes
+**Status**: Clarified 2026-12-15 (OSM/Leaflet map, hide-price allowed, SEO prerender, self-service registration with email activation) - ready for plan when its turn comes
 
 ## Goal
 
@@ -76,7 +76,7 @@ contact info, WhatsApp, and location on a map.
 1. ~~Map provider?~~ Resolved 2026-12-15 by Ahmed: **OpenStreetMap / Leaflet (free)** — no API key or per-load cost; tenant profile map and geolocation picker use Leaflet with OSM tiles, attribution shown.
 2. ~~Hide price?~~ Resolved 2026-12-15 by Ahmed: **tenant can hide price** — per-tenant setting with per-item override (`hide_price_on_landing`); hidden price shows "call for price" / «اتصل لمعرفة السعر» with mobile/WhatsApp actions, and the price value is not sent in the public API response at all.
 3. ~~SEO?~~ Resolved 2026-12-15 by Ahmed: **yes, SEO prerender** — landing, item details, and tenant profile pages are prerendered/SSR (Angular SSR for public routes) with bilingual meta tags, Open Graph, canonical slug URLs, sitemap of shared items/tenants, and structured data; the authenticated POS stays a client PWA.
-4. ~~Tenant registration?~~ Resolved 2026-12-15 by Ahmed: **self-service registration, platform approves** — shop registers (name, store type or proposed type, mobile/WhatsApp, admin user), tenant stays `pending` (no login to business data, nothing public) until platform admin approves; approval seeds roles/permissions/pages/settings and activates the tenant; rejection keeps an audit record with reason.
+4. ~~Tenant registration?~~ Resolved 2026-12-15 by Ahmed, revised 2026-12-27: **self-service registration, email activation only, no admin review** — shop registers (name, store type or proposed type, mobile/WhatsApp, admin user, required email), tenant stays `pending_email` (no login to business data, nothing public) until the emailed activation link is clicked; activation seeds roles/permissions/pages/settings and activates the tenant.
 
 ## Definition of Done
 

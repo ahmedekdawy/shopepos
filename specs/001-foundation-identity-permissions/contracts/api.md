@@ -54,9 +54,11 @@ Validate the bearer token and live authorization on every protected request. Nev
 
 | Method and route | Policy and semantics |
 |---|---|
-| GET `/store-types`, POST `/registrations` | Public registration. Return approved types only. Accept the registration DTO below. Return 201 with pending status and no business tokens. |
+| GET `/store-types`, POST `/registrations` | Public registration. Return approved types only. Accept the registration DTO below. Applicant email is required. Return 201 with `pending_email` status, `emailSent`, and no business tokens; an activation link (24h, single-use, only its hash stored) is emailed. |
 | POST `/registrations/status` | `credential.application_status` validates the applicant’s user name and password under the login lockout rules. Return only their own status and rejection reason if applicable. Generic 401 on failure. Never issue a session here. |
-| GET `/platform/tenants`, POST `/platform/tenants/{id}/decision` | `tenants.manage`. Approve or reject with reason. Activate and seed atomically on approval. |
+| POST `/registrations/activate` | Public. `{token}` from the activation email. Activates and seeds the tenant atomically; generic 400 for an invalid, expired, or used token. |
+| POST `/registrations/resend` | `credential.application_status` validates the applicant's user name and password under the login lockout rules, rotates the activation token, and resends the email. Generic 401 on failure. |
+| GET `/platform/tenants` | `tenants.manage`. Read-only tenant list; there is no admin approval step. |
 | POST `/store-types/proposals` | `store_types.propose`. Allow private use pending review. |
 | GET or POST `/platform/store-types`, PATCH `/platform/store-types/{id}` | `store_types.manage`. Maintain global list and review proposals. |
 | GET or PUT `/tenant/profile`, POST or DELETE `/tenant/logo` | `tenant_profile.manage`. Profile fields and coordinates only. Queue logo upload or remove current logo. |
@@ -65,7 +67,7 @@ Validate the bearer token and live authorization on every protected request. Nev
 | GET or POST `/support/tickets`, GET `/support/tickets/{id}` | `support.create`. Shop tickets only. Accept subject, description and optional owned attachment ID. |
 | GET `/platform/tickets`, GET `/platform/tickets/{id}`, POST `/platform/tickets/{id}/replies` or `/close` under that ticket | `support.manage`. Reply triggers notification. No general access to shop records. |
 
-Registration requires `nameAr`, `nameEn`, `slug`, `mobile`, exactly one of `storeTypeId` or `proposedType: {nameAr,nameEn}`, and `applicant: {fullName,userName,password}`. Optional fields are `whatsappNumber` and applicant email. Follow account uniqueness and password rules. Use HTTPS and no-store, never log secrets. The applicant signs in normally after approval.
+Registration requires `nameAr`, `nameEn`, `slug`, `mobile`, exactly one of `storeTypeId` or `proposedType: {nameAr,nameEn}`, and `applicant: {fullName,userName,password,email}` with a required valid email. Optional field is `whatsappNumber`. Follow account uniqueness and password rules. Use HTTPS and no-store, never log secrets. The applicant signs in normally after clicking the emailed activation link.
 
 Tickets require a nonblank subject and description. An optional attachment must belong to the submitting user and shop and have stored status and ticket purpose. Only the dedicated platform support routes may cross shops for a ticket and its linked file. Closing a closed ticket or replying to it returns 409. Reject empty replies.
 

@@ -14,6 +14,11 @@ export const routes: Routes = [
       import('./tenancy/registration.component').then((m) => m.RegistrationComponent),
   },
   {
+    path: 'activate',
+    loadComponent: () =>
+      import('./tenancy/activation.component').then((m) => m.ActivationComponent),
+  },
+  {
     path: 'users',
     canActivate: [signedIn],
     loadComponent: () => import('./users/users.component').then((m) => m.UsersComponent),

@@ -101,6 +101,60 @@ your vault's secret injector. Keep values outside the working tree.
 | Bootstrap__Id (stable UUID), Bootstrap__UserName, Bootstrap__Password | Initial platform principal only |
 | Storage__Provider, Storage__Root | Local and an absolute private directory outside the web root |
 | Vapid__Subject, Vapid__PublicKey, Vapid__PrivateKey | Web Push contact and key pair |
+| Email__AppPassword | Gmail App Password for sending activation email (secret; see below) |
+| Email__Provider, Email__Host, Email__Port, Email__EnableSsl | Email provider (`Smtp` or development-only `Log`) and SMTP server |
+| Email__UserName, Email__FromAddress, Email__FromDisplayName | Sender account and From header |
+| Email__PublicBaseUrl | Public web origin used in activation links, locally http://localhost:4200 |
+
+## Tenant registration and email activation
+
+Registration requires an email address. The new shop stays `pending_email`
+(no login, nothing public) and the applicant gets an activation link that
+expires in 24 hours and works once; clicking it activates the shop and seeds
+its branch, settings, roles, pages and first Admin. There is no admin
+approval step. The applicant can resend the link or check status from the
+registration page with their username and password.
+
+Non-secret email settings are already in `src/ShopPos.Api/appsettings.json`
+(Gmail SMTP: `smtp.gmail.com`, port 587, SSL on, sender
+`ahmedekdawy@gmail.com`). Only the password is missing, and it must never be
+committed — this is a public repository. Gmail requires an **App Password**
+(Google Account -> Security -> 2-Step Verification -> App passwords), not the
+normal Gmail password.
+
+Put the App Password in the gitignored `appsettings.Development.json` next to
+`appsettings.json` (copy `appsettings.Development.example.json` first), filling
+only the placeholder:
+
+```json
+"Email": {
+  "Provider": "Smtp",
+  "Host": "smtp.gmail.com",
+  "Port": 587,
+  "EnableSsl": true,
+  "UserName": "ahmedekdawy@gmail.com",
+  "FromAddress": "ahmedekdawy@gmail.com",
+  "FromDisplayName": "Shop POS",
+  "PublicBaseUrl": "http://localhost:4200",
+  "AppPassword": "<paste your Gmail App Password here>"
+}
+```
+
+Do **not** put the App Password in `appsettings.json` — that file is committed
+to the public repo. Alternatively set it as a user environment variable in
+PowerShell (then open a new terminal):
+
+```powershell
+setx Email__AppPassword "<paste your Gmail App Password here>"
+setx Email__Provider "Smtp"
+setx Email__PublicBaseUrl "http://localhost:4200"
+```
+
+For local testing without Gmail, set `"Provider": "Log"` in
+`appsettings.Development.json` (Development only): the activation link is
+written to the API console log instead of being emailed. If email is not
+configured or sending fails, registration still succeeds with
+`emailSent: false` and the applicant can resend later.
 
 Use a trusted development certificate for localhost so the browser accepts
 the API at https://localhost:7043. Angular calls the API directly

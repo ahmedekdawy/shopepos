@@ -34,7 +34,8 @@ services.AddSingleton<IStaging, LocalFileStorage>();
 services.AddSingleton<IFileStorage>(sp => (sp.GetRequiredService<IConfiguration>()["Storage:Provider"] ?? "Local") == "Local"
     ? new LocalFileStorage(sp.GetRequiredService<IConfiguration>()) : throw new ApiError(503, "provider_unavailable"));
 services.AddHostedService<UploadWorker>();
-services.AddScoped<IApproval, ApprovalService>();
+services.AddScoped<ITenancy, TenantService>();
+services.AddScoped<IEmailSender, EmailSender>();
 services.AddScoped<IAdminMutationGuard, AdminMutationGuard>();
 services.AddAuthentication("Bearer").AddJwtBearer();
 services.AddOptions<Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>("Bearer")

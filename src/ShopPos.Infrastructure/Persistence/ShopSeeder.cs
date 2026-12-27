@@ -35,12 +35,12 @@ public static partial class ShopSeeder
         await db.SaveChangesAsync();
     }
 
-    public static async Task Approve(ShopPosDbContext db, Tenant tenant)
+    public static async Task Activate(ShopPosDbContext db, Tenant tenant, DateTimeOffset now)
     {
         var id = tenant.Id;
         if (db.Shop != id || db.Database.CurrentTransaction == null) throw new InvalidOperationException();
         if (tenant.Status == "active") return;
-        tenant.Decide(true, null);
+        tenant.Activate(now);
         var applicant = await db.Set<AppUser>().SingleAsync(x => x.Id == tenant.ApplicantUserId);
         applicant.IsActive = true;
         db.Add(new Branch { TenantId = id, NameAr = "الرئيسي", NameEn = "Main" });

@@ -77,7 +77,7 @@ public sealed class UserHandlers(IStore db, RequestContext context, IAdminMutati
     }
 }
 
-public sealed class Lists(IStore db, IApproval approval) : IRequestHandler<ListRequest, object>
+public sealed class Lists(IStore db, ITenancy tenancy) : IRequestHandler<ListRequest, object>
 {
     public Task<object> Handle(ListRequest q, CancellationToken ct)
     {
@@ -86,7 +86,7 @@ public sealed class Lists(IStore db, IApproval approval) : IRequestHandler<ListR
             "entry.store_types" => q.Slice(db.Query<StoreType>().Where(x => x.Status == "approved").OrderBy(x => x.Id)
                 .Select(x => new { x.Id, x.NameAr, x.NameEn })),
             "store_types.manage" => q.Slice(db.Query<StoreType>().OrderBy(x => x.Id).Select(x => new { x.Id, x.NameAr, x.NameEn, x.Status, x.ProposedByTenantId })),
-            "tenants.manage" => approval.Tenants(q),
+            "tenants.manage" => tenancy.Tenants(q),
             "roles.view" when q.Id == null => q.Slice(db.Query<Permission>().Where(x => x.Audience == "shop").OrderBy(x => x.Code)
                 .Select(x => new { x.Id, x.Code, x.NameAr, x.NameEn, x.Module, x.IsSensitive })),
             "roles.view" => Roles(q),

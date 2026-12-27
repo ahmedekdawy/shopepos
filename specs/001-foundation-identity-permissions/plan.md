@@ -4,7 +4,7 @@
 
 ## Summary
 
-Build the shop identity boundary first. Approved shops receive isolated users, roles, pages, settings and audit records. The API checks current session state and grants on every protected request. The Angular client uses that same decision for navigation. Deliver the bilingual PWA, notification center, storage, logos and support tickets on this foundation. Public marketplace reads belong to Phase 009.
+Build the shop identity boundary first. Activated shops receive isolated users, roles, pages, settings and audit records. The API checks current session state and grants on every protected request. The Angular client uses that same decision for navigation. Deliver the bilingual PWA, notification center, storage, logos and support tickets on this foundation. Public marketplace reads belong to Phase 009.
 
 ## Technical context
 
@@ -28,7 +28,7 @@ Build the shop identity boundary first. Approved shops receive isolated users, r
 | IV. Modular monolith | Pass, one deployable application | Storage, push and current-user services use application interfaces. Platform operations have separate policies. |
 | V. Business rules | Pass, acceptance criteria available | Validation scenarios cover races, token reuse, isolation, UI and integrations. Execution pending implementation. |
 | VI. AI | Outside scope | Later pages inactive. No AI writes. |
-| Tenancy and platform constraints | Pass, shop approval required | Filter tenant reads, constrain writes, isolate platform permissions and opt in to sharing. No billing. |
+| Tenancy and platform constraints | Pass, email activation required | Filter tenant reads, constrain writes, isolate platform permissions and opt in to sharing. No billing. |
 
 The [catalog](permissions.md) governs assignable grants. Public entry, credential-bound and self-service permissions are named in the [contract](contracts/api.md). Personal language changes require only the signed-in owner policy.
 
@@ -58,7 +58,7 @@ tests/
 
 ## Delivery sequence
 
-1. **Establish tenancy before identity CRUD.** Seed the platform principal from protected configuration. Register pending shops and approve them transactionally. Seed the four roles, one branch, settings, applicant Admin and all ten phases of the catalog once per approved shop. Reject platform grants on shop roles. Prove isolation before adding shared services.
+1. **Establish tenancy before identity CRUD.** Seed the platform principal from protected configuration. Register shops as `pending_email` and activate them transactionally from the emailed link. Seed the four roles, one branch, settings, applicant Admin and all ten phases of the catalog once per activated shop. Reject platform grants on shop roles. Prove isolation before adding shared services.
 2. **Authenticate and revoke.** Use short-lived JWTs, rotated hashed refresh tokens, account lockout and CSRF-protected cookies. Load active account, tenant, session and effective grants from the primary database per request. Never authorize from stale JWT permission claims. Deactivation revokes sessions. Permission removal takes effect on the next request unless another role grants it.
 3. **Enforce business rules.** Combine grants per permission using the broadest scope and highest applicable limit. Serialize Admin removals on the tenant row and reject zero remaining active Admins. Serialize reset and refresh on the account row. Reset revokes all sessions and issues a temporary password usable only to start mandatory replacement. Audit sensitive transitions without credentials.
 4. **Expose the shop shell.** Render ordered authorized pages, setup tour, localized login and password change, administration forms, help, ticket history and support contacts. Include keyboard shortcuts and responsive controls. Store profile and sharing choices separately. Route platform replies through the notification service.

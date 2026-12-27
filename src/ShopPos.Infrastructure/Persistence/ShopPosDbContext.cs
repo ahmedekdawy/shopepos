@@ -52,8 +52,9 @@ public sealed partial class ShopPosDbContext(DbContextOptions<ShopPosDbContext> 
         t.ToTable(b => b.HasCheckConstraint("ck_tenant_name", hasName));
         t.HasQueryFilter(x => x.Id == Shop);
         t.HasIndex(x => x.Slug).IsUnique();
+        t.HasIndex(x => x.ActivationTokenHash).IsUnique();
         t.HasOne<StoreType>().WithMany().HasForeignKey(x => x.StoreTypeId).OnDelete(DeleteBehavior.Restrict);
-        t.ToTable(b => b.HasCheckConstraint("ck_tenant_status", "status in ('active','pending','rejected')"));
+        t.ToTable(b => b.HasCheckConstraint("ck_tenant_status", "status in ('active','pending_email','pending','rejected')"));
         var type = m.Entity<StoreType>();
         type.ToTable(b => b.HasCheckConstraint("ck_store_type_name", hasName));
         type.HasQueryFilter(x => x.Status == "approved" || Platform || (Shop != null && x.ProposedByTenantId == Shop));

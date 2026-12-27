@@ -16,7 +16,7 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225091157_OptionalRegistrationNames";
+    public override string LastMigrationId => "20261227180000_EmailActivation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1065,6 +1065,18 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("ActivatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("activated_at");
+
+                b.Property<DateTimeOffset?>("ActivationExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("activation_expires_at");
+
+                b.Property<string>("ActivationTokenHash")
+                    .HasColumnType("text")
+                    .HasColumnName("activation_token_hash");
+
                 b.Property<string>("Address")
                     .HasColumnType("text")
                     .HasColumnName("address");
@@ -1144,6 +1156,10 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_tenant");
 
+                b.HasIndex("ActivationTokenHash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_tenant_activation_token_hash");
+
                 b.HasIndex("Slug")
                     .IsUnique()
                     .HasDatabaseName("ix_tenant_slug");
@@ -1155,7 +1171,7 @@ partial class ShopPosDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_tenant_name", "coalesce(name_ar, '') ~ '[^[:space:]]' or coalesce(name_en, '') ~ '[^[:space:]]'");
 
-                        t.HasCheckConstraint("ck_tenant_status", "status in ('active','pending','rejected')");
+                        t.HasCheckConstraint("ck_tenant_status", "status in ('active','pending_email','pending','rejected')");
                     });
             });
 

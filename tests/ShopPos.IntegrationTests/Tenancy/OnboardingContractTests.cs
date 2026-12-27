@@ -3,7 +3,7 @@ namespace ShopPos.IntegrationTests;
 public class OnboardingContractTests(PostgresFixture f) : IClassFixture<PostgresFixture>
 {
     [Fact]
-    public async Task PendingDecisionAndIndependentProposal()
+    public async Task EmailActivationAndIndependentProposal()
     {
         using var api = new TestApi(f);
         using var client = api.Device();
@@ -12,7 +12,7 @@ public class OnboardingContractTests(PostgresFixture f) : IClassFixture<Postgres
         var reviewer = await platform.Set<AppUser>().FirstAsync();
         await TestApi.Accept(staff, await staff.PostAsJsonAsync("platform/auth/login", new
         { reviewer.UserName, password = await TestApi.Credentials(platform, reviewer) }));
-        var applicant = new { fullName = "Owner", userName = "owner", password = Guid.NewGuid().ToString() };
+        var applicant = new { fullName = "Owner", userName = "owner", password = Guid.NewGuid().ToString(), email = "owner@example.com" };
         var input = new
         {
             nameAr = "محل",
@@ -22,43 +22,84 @@ public class OnboardingContractTests(PostgresFixture f) : IClassFixture<Postgres
             applicant,
             proposedType = new { nameAr = "مخبز", nameEn = "Bakery" }
         };
+        // Email is required.
+        var noEmail = await client.PostAsJsonAsync("registrations",
+            input with { applicant = new { fullName = "Owner", userName = "owner", password = applicant.password } });
+        Assert.Equal(HttpStatusCode.BadRequest, noEmail.StatusCode);
+
         var response = await client.PostAsJsonAsync("registrations", input);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var id = created.GetProperty("id").GetGuid();
+        Assert.Equal("pending_email", created.GetProperty("status").GetString());
+        Assert.True(created.GetProperty("emailSent").GetBoolean());
+        var first = Assert.Single(api.Email.Sent);
+        Assert.Equal("OWNER@EXAMPLE.COM", first.Email);
         Assert.DoesNotContain("Bakery", await client.GetStringAsync("store-types"));
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("auth/login", applicant)).StatusCode);
-        Assert.Contains("pending", await (await client.PostAsJsonAsync("registrations/status", applicant)).Content.ReadAsStringAsync());
+        Assert.Contains("pending_email", await (await client.PostAsJsonAsync("registrations/status", applicant)).Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("registrations/status", applicant with { password = "incorrect" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("registrations/activate", new { token = "not-a-real-token" })).StatusCode);
+        // No admin decision endpoint anymore; platform list is read-only.
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await staff.PostAsJsonAsync($"platform/tenants/{id}/decision", new { approve = true })).StatusCode);
+        Assert.Contains("shop", await staff.GetStringAsync("platform/tenants"));
+
         await using (var failed = f.Open(id))
         {
             await using (var tx = await failed.Database.BeginTransactionAsync())
             {
-                await ShopSeeder.Approve(failed, await failed.Set<Tenant>().SingleAsync());
+                await ShopSeeder.Activate(failed, await failed.Set<Tenant>().SingleAsync(), f.Clock.GetUtcNow());
                 await tx.RollbackAsync();
             }
             failed.ChangeTracker.Clear();
             Assert.False(await failed.Set<Branch>().AnyAsync());
-            Assert.Equal("pending", (await failed.Set<Tenant>().SingleAsync()).Status);
+            Assert.Equal("pending_email", (await failed.Set<Tenant>().SingleAsync()).Status);
         }
-        var path = $"platform/tenants/{id}/decision";
-        foreach (var _ in Enumerable.Range(0, 2))
-            Assert.Equal(HttpStatusCode.NoContent, (await staff.PostAsJsonAsync(path, new { approve = true })).StatusCode);
+
+        // Resend rotates the token; the first link stops working.
+        var resent = await client.PostAsJsonAsync("registrations/resend", applicant);
+        Assert.Equal(HttpStatusCode.OK, resent.StatusCode);
+        Assert.True((await resent.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("emailSent").GetBoolean());
+        Assert.Equal(2, api.Email.Sent.Count);
+        var token = api.Email.Sent[1].Token;
+        Assert.NotEqual(first.Token, token);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("registrations/activate", new { token = first.Token })).StatusCode);
+        var activated = await client.PostAsJsonAsync("registrations/activate", new { token });
+        Assert.Equal(HttpStatusCode.OK, activated.StatusCode);
+        Assert.Contains("active", await activated.Content.ReadAsStringAsync());
+        // Single use.
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("registrations/activate", new { token })).StatusCode);
+
         await TestApi.Accept(client, await client.PostAsJsonAsync("auth/login", applicant));
         Assert.Contains("users.manage", await client.GetStringAsync("me"));
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("platform/tenants")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await staff.GetAsync("users")).StatusCode);
         await using var db = f.Open(id);
         Assert.Single(await db.Set<Branch>().ToArrayAsync());
-        var type = (await db.Set<Tenant>().SingleAsync()).StoreTypeId;
+        Assert.Contains(await db.Set<AuditEntry>().ToArrayAsync(), a => a.Action == "activate" && a.EntityId == id);
+        var tenant = await db.Set<Tenant>().SingleAsync();
+        Assert.Equal("active", tenant.Status);
+        Assert.Null(tenant.ActivationTokenHash);
+        Assert.NotNull(tenant.ActivatedAt);
+        var type = tenant.StoreTypeId;
         Assert.Equal(HttpStatusCode.NoContent, (await staff.PatchAsJsonAsync($"platform/store-types/{type}", new { status = "approved" })).StatusCode);
         Assert.Contains("Bakery", await client.GetStringAsync("store-types"));
-        var other = applicant with { userName = "other" };
-        var rejected = await client.PostAsJsonAsync("registrations", input with { applicant = other, slug = "other" });
-        var second = (await rejected.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        var decision = $"platform/tenants/{second}/decision";
-        Assert.Equal(HttpStatusCode.BadRequest, (await staff.PostAsJsonAsync(decision, new { approve = false })).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await staff.PostAsJsonAsync(decision, new { approve = false, reason = "Incomplete" })).StatusCode);
-        Assert.Contains("Incomplete", await (await client.PostAsJsonAsync("registrations/status", other)).Content.ReadAsStringAsync());
+
+        // Expired token fails; resend issues a fresh one.
+        var other = applicant with { userName = "other", email = "other@example.com" };
+        var second = await client.PostAsJsonAsync("registrations", input with { applicant = other, slug = "other" });
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var expired = api.Email.Sent[^1].Token;
+        f.Clock.Now = f.Clock.Now.AddHours(25);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("registrations/activate", new { token = expired })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("registrations/resend", other)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await client.PostAsJsonAsync("registrations/activate", new { token = api.Email.Sent[^1].Token })).StatusCode);
+        Assert.Contains("active", await (await client.PostAsJsonAsync("registrations/status", other)).Content.ReadAsStringAsync());
     }
 }
-

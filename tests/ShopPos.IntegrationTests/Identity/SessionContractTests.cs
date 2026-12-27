@@ -12,6 +12,7 @@ namespace ShopPos.IntegrationTests;
 public class TestApi(PostgresFixture fixture) : WebApplicationFactory<Program>
 {
     private readonly string key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+    public FakeEmailSender Email { get; } = new();
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Storage:Root", Path.Combine(Path.GetTempPath(), "shoppos-tests", fixture.A.ToString()));
@@ -20,7 +21,11 @@ public class TestApi(PostgresFixture fixture) : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:Issuer", "shop-tests");
         builder.UseSetting("Jwt:Audience", "shop-client");
         builder.UseSetting("Cors:Origins:0", "https://localhost");
-        builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(fixture.Clock));
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(fixture.Clock);
+            services.AddSingleton<IEmailSender>(Email);
+        });
     }
 
     public HttpClient Device()

@@ -31,7 +31,7 @@ Sources include the [Spec](../spec.md), [Plan](../plan.md), [Catalog](../permiss
 
 - [ ] CHK011 Do the spec and catalog agree on which operations require a role grant and which are available through personal access or public registration? [Conflict, Spec §Acceptance Criteria, Catalog §Phase 1]
 - [ ] CHK012 Do the plan and tasks require current permissions on the next request even with unexpired credentials? [Plan §Delivery sequence, Tasks T025 and T031]
-- [ ] CHK013 Is the timing of first Admin creation consistent with the platform approval requirement across all onboarding descriptions? [Plan §Delivery sequence, Tasks T021 and T042]
+- [ ] CHK013 Is the timing of first Admin creation consistent with the email activation requirement across all onboarding descriptions? [Plan §Delivery sequence, Tasks T021 and T042]
 - [ ] CHK014 Do the catalog and spec distinguish personal language preferences from editing another account? [Spec §Acceptance Criteria, Catalog §Phase 1, Tasks T044 and T068]
 - [ ] CHK015 Do page visibility rules distinguish inactive future pages, personal pages and active pages with a required grant? [Catalog §Seeded page tree, Tasks T032 and T058]
 

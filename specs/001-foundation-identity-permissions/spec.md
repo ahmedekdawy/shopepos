@@ -71,7 +71,7 @@ Approved on 2026-12-20 for Phase 001. The following criteria apply alongside the
 - [ ] Access tokens expire after 15 minutes or at session expiry, whichever comes first. A session ends seven days after sign-in. Each refresh rotates the credential without extending that deadline. Reuse revokes the family. Deactivation and reset still revoke immediately.
 - [ ] Temporary passwords expire 24 hours after reset. Change challenges expire after 10 minutes or at temporary password expiry, whichever comes first. At expiry deny use. A valid temporary password can obtain a fresh challenge. Otherwise another Admin reset is required.
 - [ ] Use the [catalog defaults](permissions.md#discount-approval) for shop discount limits and approval authority.
-- [ ] Applicants check the decision with their credentials and sign in after approval. No external messaging is required.
+- [ ] Applicants activate by clicking the link emailed to their required registration email (24h, single-use), can resend it and check status with their credentials, then sign in. No admin review.
 - [ ] For transient file errors, retry after 1, 5 and 15 minutes from each preceding failure. Stop after four total attempts or immediately on permanent failure. Surface a safe failure reason and allow a new submission. Keep the original provider per job.
 - [ ] Keep the current logo if processing fails. Retain replaced or removed logos privately for 30 days. Daily cleanup deletes only expired, unreferenced objects and thumbnails, retaining audit history. Retry delays and retention are platform settings.
 
@@ -104,10 +104,10 @@ Approved on 2026-12-20 for Phase 001. The following criteria apply alongside the
   inside a tenant): `tenant` table, `tenant_id` on every tenant-owned
   table, EF Core global query filters, tenant resolved from the signed-in
   user (JWT claim) — never from client-supplied ids alone.
-- Platform super-admin role: manage tenants, approve proposed store types,
+- Platform super-admin role: view tenants, approve proposed store types,
   manage global lists; platform users are separate from tenant users.
-- [ ] Self-service registration creates a pending shop and applicant. Pending and rejected shops have no business or public access. Only the applicant can check the decision with their credentials. A store type proposal can remain pending independently.
-- [ ] Platform approval atomically activates the applicant as first Admin and seeds the branch, roles, grants, pages and settings. Repeating approval creates no duplicates. A failure leaves no partial setup. A rejection requires a reason. Audit both decisions.
+- [ ] Self-service registration requires an email and creates a `pending_email` shop and applicant. Shops waiting for activation have no business or public access. Only the applicant can check status or resend the activation link with their credentials. A store type proposal can remain pending independently.
+- [ ] Clicking the emailed activation link atomically activates the applicant as first Admin and seeds the branch, roles, grants, pages and settings. The token is single-use, expires in 24 hours, and only its hash is stored; resending rotates it. A failure leaves no partial setup. Audit the activation.
 - Tenant onboarding: register shop, choose store type from the global list
   or propose a new store-type category (pending platform approval), set
   public profile (name, address, description, mobile, WhatsApp,

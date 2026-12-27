@@ -43,7 +43,7 @@ Each contiguous group marked [P] can start together once preceding prerequisites
 - [X] T018 Define current user, tenant, clock, persistence and authorization interfaces with separate platform and anonymous contexts in `src/ShopPos.Application/Common/RequestContext.cs`.
 - [X] T019 Map foundation entities and declared constraints with snake_case, UTC timestamps, tenant query filters, composite foreign keys and guarded writes including background work in `src/ShopPos.Infrastructure/Persistence/ShopPosDbContext.cs`.
 - [X] T020 Generate and apply the initial PostgreSQL migration including unique keys, scoped relationships and exact numeric limits in `src/ShopPos.Infrastructure/Persistence/Migrations/ShopPosDbContextModelSnapshot.cs`.
-- [X] T021 Implement idempotent approval seeds from permissions.md including sales.discount.approve and the initial role caps, inactive future pages, default settings, branch and applicant Admin. Bootstrap platform access from protected configuration in `src/ShopPos.Infrastructure/Persistence/ShopSeeder.cs`.
+- [X] T021 Implement idempotent activation seeds from permissions.md including sales.discount.approve and the initial role caps, inactive future pages, default settings, branch and applicant Admin. Bootstrap platform access from protected configuration in `src/ShopPos.Infrastructure/Persistence/ShopSeeder.cs`.
 - [X] T022 Register MediatR validation, named authorization, transactions and redacted audit behaviors. Separate platform events and roll back failed changes in `src/ShopPos.Application/Common/RequestPipeline.cs`.
 - [X] T023 Wire scoped services, API v1 dispatch, DTO pagination, localized ProblemDetails with trace IDs, OpenAPI, HTTPS, explicit origins and default-deny policies in `src/ShopPos.Api/Program.cs`.
 - [X] T024 Prepare lazy feature route composition, shared typed fields, translation dictionaries and a private-data-safe HTTP client for later screens in `src/shop-pos-web/src/app/app.routes.ts`.
@@ -81,18 +81,18 @@ Each contiguous group marked [P] can start together once preceding prerequisites
 
 ### Tests
 
-- [X] T038 [P] [US1] Cover registration, applicant-only status, type proposals, approval, rejection, partial failure, duplicate decisions and platform access boundaries in `tests/ShopPos.IntegrationTests/Tenancy/OnboardingContractTests.cs`.
+- [X] T038 [P] [US1] Cover registration with required email, applicant-only status, type proposals, email activation, resend/expiry/single-use, partial failure and platform access boundaries in `tests/ShopPos.IntegrationTests/Tenancy/OnboardingContractTests.cs`.
 - [X] T039 [P] [US1] Cover user CRUD, multi-role replacement, foreign role rejection, immediate deactivation, reset during refresh and simultaneous last-Admin changes using separate connections in `tests/ShopPos.IntegrationTests/Identity/UserContractTests.cs`.
 - [X] T040 [P] [US1] Cover active Admin counting across lockout, deactivation, retirement and other shops in `tests/ShopPos.UnitTests/Identity/AdminInvariantTests.cs`.
 
 ### Implementation
 
 - [X] T041 [US1] Handle public approved-type listing, applicant validation, pending applications and credential-bound status checks, private proposals and separate platform review of shops and types in `src/ShopPos.Application/Tenancy/RegistrationHandlers.cs`.
-- [X] T042 [US1] Atomically activate and seed approved shops once, preserving rejection reasons and audit history in `src/ShopPos.Infrastructure/Tenancy/ApprovalService.cs`. See [data-model.md](data-model.md) for `tenant.status`, `tenant.rejection_reason`, `store_type.status`.
+- [X] T042 [US1] Atomically activate and seed shops once from the emailed link, preserving audit history in `src/ShopPos.Infrastructure/Tenancy/TenantService.cs`. See [data-model.md](data-model.md) for `tenant.status`, `tenant.activation_token_hash`, `store_type.status`.
 - [X] T043 [US1] Serialize every Admin-affecting change on the tenant row, reauthorize, recount after mutation in a separate statement and roll back a zero-Admin outcome in `src/ShopPos.Infrastructure/Identity/AdminMutationGuard.cs`.
 - [X] T044 [US1] Implement scoped queries including authorized role summaries in the user editor DTO, creation, edits, retirement, deactivation and distinct role replacement through the guard. Revoke sessions on deactivation in `src/ShopPos.Application/Identity/UserHandlers.cs`.
 - [X] T045 [US1] Serialize resets with refresh, set the temporary expiry, replace the hash, invalidate all sessions and challenges and require a new password. Redact credentials from events in `src/ShopPos.Application/Identity/ResetPasswordHandler.cs`. See [data-model.md](data-model.md) for `app_user.credential_version`, `app_user.must_change_password`, `app_user.temporary_password_expires_at`.
-- [X] T046 [US1] Expose registration and applicant status, type discovery and proposals, platform tenant decisions and store type management with explicit policies in `src/ShopPos.Api/Controllers/TenantsController.cs`.
+- [X] T046 [US1] Expose registration, email activation/resend and applicant status, type discovery and proposals, platform tenant list and store type management with explicit policies in `src/ShopPos.Api/Controllers/TenantsController.cs`.
 - [X] T047 [US1] Expose user administration and one-time no-store temporary password responses under catalog grants in `src/ShopPos.Api/Controllers/UsersController.cs`.
 - [X] T048 [US1] Create bilingual registration and proposal forms with credential-protected status, rejection reason and approved sign-in link in `src/shop-pos-web/src/app/tenancy/registration.component.ts`.
 - [X] T049 [US1] Implement separate platform shop and store type review screens with reason capture in `src/shop-pos-web/src/app/platform/approvals.component.ts`.

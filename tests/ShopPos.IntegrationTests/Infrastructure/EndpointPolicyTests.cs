@@ -18,7 +18,8 @@ public class EndpointPolicyTests(PostgresFixture f, ITestOutputHelper output) : 
         string[] expected = [
             "POST auth/login","POST platform/auth/login","POST auth/logout","POST auth/refresh","POST auth/change-temporary-password",
             "GET me","GET me/menu","PUT me/language","GET store-types","POST registrations","POST registrations/status",
-            "GET platform/tenants","POST platform/tenants/{id}/decision","GET platform/store-types","POST platform/store-types",
+            "POST registrations/activate","POST registrations/resend",
+            "GET platform/tenants","GET platform/store-types","POST platform/store-types",
             "PATCH platform/store-types/{id}","POST store-types/proposals","GET users","GET users/{id}","POST users","PATCH users/{id}",
             "DELETE users/{id}","POST users/{id}/reset-password","PUT users/{id}/roles","GET roles","GET permissions","POST roles",
             "PATCH roles/{id}","PUT roles/{id}/grants","GET pages","PUT pages","GET audit","GET settings","PUT settings",
@@ -31,7 +32,7 @@ public class EndpointPolicyTests(PostgresFixture f, ITestOutputHelper output) : 
         ];
         Assert.Equal(expected.Order(), operations);
         var entry = new[]{"auth/login","platform/auth/login","auth/change-temporary-password","auth/refresh","auth/logout",
-            "registrations","registrations/status","store-types"};
+            "registrations","registrations/status","registrations/activate","registrations/resend","store-types"};
         var endpoints = api.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
         foreach (var ep in endpoints.Where(e => e.RoutePattern.RawText?.StartsWith("api/v1/") == true))
         {

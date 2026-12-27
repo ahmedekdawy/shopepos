@@ -24,8 +24,13 @@ public sealed class Tenant : LocalizedName
     public required string Slug { get; init; }
     public required Guid StoreTypeId { get; set; }
     public required Guid ApplicantUserId { get; init; }
-    public string Status { get; private set; } = "pending";
+    // New registrations wait for email activation. "pending"/"rejected" remain
+    // only for rows created before email activation replaced admin review.
+    public string Status { get; private set; } = "pending_email";
     public string? RejectionReason { get; private set; }
+    public string? ActivationTokenHash { get; private set; }
+    public DateTimeOffset? ActivationExpiresAt { get; private set; }
+    public DateTimeOffset? ActivatedAt { get; private set; }
     public string? DescriptionAr { get; set; }
     public string? DescriptionEn { get; set; }
     public string? Address { get; set; }
@@ -45,12 +50,22 @@ public sealed class Tenant : LocalizedName
         (Latitude, Longitude) = (latitude, longitude);
     }
 
-    public void Decide(bool approve, string? reason)
+    public bool AwaitingActivation => Status is "pending_email" or "pending";
+
+    public void IssueActivation(string tokenHash, DateTimeOffset expiresAt)
     {
-        if (Status != "pending") throw new InvalidOperationException("decided");
-        if (!approve && string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("reason");
-        Status = approve ? "active" : "rejected";
-        RejectionReason = approve ? null : reason;
+        if (!AwaitingActivation) throw new InvalidOperationException("activated");
+        (ActivationTokenHash, ActivationExpiresAt) = (tokenHash, expiresAt);
+    }
+
+    public void Activate(DateTimeOffset now)
+    {
+        if (!AwaitingActivation) throw new InvalidOperationException("activated");
+        Status = "active";
+        RejectionReason = null;
+        ActivationTokenHash = null;
+        ActivationExpiresAt = null;
+        ActivatedAt = now;
     }
 }
 public sealed class Branch : Named, IShopRow

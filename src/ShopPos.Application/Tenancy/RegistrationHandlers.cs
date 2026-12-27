@@ -37,7 +37,7 @@ public sealed class RegistrationValidator : AbstractValidator<Registration>
             !string.IsNullOrWhiteSpace(names.NameAr) || !string.IsNullOrWhiteSpace(names.NameEn));
         RuleFor(x => x.Mobile).NotEmpty();
         RuleFor(x => x.Slug).NotEmpty().Matches("^[a-z0-9]+(-[a-z0-9]+)*$");
-        RuleFor(x => x.Applicant.Email).EmailAddress();
+        RuleFor(x => x.Applicant.Email).NotEmpty().EmailAddress();
         RuleFor(x => x.Applicant.UserName).NotEmpty();
         RuleFor(x => x.Applicant.Password).Must(LoginRules.ValidPassword);
         RuleFor(x => x.StoreTypeId).Must((r, id) => id.HasValue != (r.ProposedType != null));
@@ -47,9 +47,17 @@ public record StatusCheck(string Name, string Password) : IRequest<object?>, ICo
 {
     public string Policy => "credential.application_status";
 }
-public record Decision(Guid Id, bool Approve, string? Reason) : IRequest, ICommand
+public record ActivateTenant(string Token) : IRequest<object>, ICommand
 {
-    public string Policy => "tenants.manage";
+    public string Policy => "entry.register";
+}
+public sealed class ActivateTenantValidator : AbstractValidator<ActivateTenant>
+{
+    public ActivateTenantValidator() => RuleFor(x => x.Token).NotEmpty().MaximumLength(200);
+}
+public record ResendActivation(string Name, string Password) : IRequest<object?>, ICommand
+{
+    public string Policy => "credential.application_status";
 }
 public record TypeChange(string Policy, Guid? Id, string? NameAr, string? NameEn, string? Status) : IRequest<Guid>, ICommand;
 public record ListRequest(string Policy, int Page = 1, int PageSize = 50, Guid? Id = null) : IRequest<object>, IOperation
@@ -60,15 +68,34 @@ public record ListRequest(string Policy, int Page = 1, int PageSize = 50, Guid? 
         return new(source.Skip((Page - 1) * PageSize).Take(PageSize).ToArray(), Page, PageSize, source.Count());
     }
 }
-public interface IApproval
+public interface ITenancy
 {
     Task Register(Tenant shop, AppUser user, StoreType? proposed, CancellationToken ct);
-    Task Decide(Decision decision, CancellationToken ct);
+    /// <summary>Activates the tenant holding this token hash. Returns false for
+    /// an unknown, expired, or already-used token.</summary>
+    Task<bool> Activate(string tokenHash, DateTimeOffset now, CancellationToken ct);
     object Tenants(ListRequest query);
 }
-public sealed class RegistrationHandlers(RequestContext current, IStore db, ICredentials credentials, IApproval approval, TimeProvider clock)
-    : IRequestHandler<Registration, object>, IRequestHandler<StatusCheck, object?>, IRequestHandler<Decision>, IRequestHandler<TypeChange, Guid>
+public sealed class RegistrationHandlers(RequestContext current, IStore db, ICredentials credentials, ITenancy tenancy,
+    IEmailSender email, TimeProvider clock)
+    : IRequestHandler<Registration, object>, IRequestHandler<StatusCheck, object?>,
+      IRequestHandler<ActivateTenant, object>, IRequestHandler<ResendActivation, object?>,
+      IRequestHandler<TypeChange, Guid>
 {
+    private string IssueToken(Tenant tenant)
+    {
+        var token = credentials.Secret();
+        tenant.IssueActivation(credentials.Hash(token), clock.GetUtcNow().AddHours(24));
+        return token;
+    }
+
+    private async Task<bool> Send(string? address, string token, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(address)) return false;
+        try { return await email.SendActivationAsync(address, token, ct); }
+        catch (Exception) when (!ct.IsCancellationRequested) { return false; }
+    }
+
     public async Task<object> Handle(Registration r, CancellationToken ct)
     {
         r = r.WithNameDefaults();
@@ -90,21 +117,46 @@ public sealed class RegistrationHandlers(RequestContext current, IStore db, ICre
             ApplicantUserId = user.Id,
             StoreTypeId = proposed?.Id ?? r.StoreTypeId!.Value
         };
-        await approval.Register(tenant, user, proposed, ct);
-        return new { id, tenant.Status };
+        var token = IssueToken(tenant);
+        await tenancy.Register(tenant, user, proposed, ct);
+        var emailSent = await Send(user.Email, token, ct);
+        return new { id, tenant.Status, emailSent };
     }
-    public async Task<object?> Handle(StatusCheck r, CancellationToken ct)
+
+    private async Task<(AppUser User, Tenant Tenant)?> Applicant(string policy, string name, string password, CancellationToken ct)
     {
-        var user = await credentials.LockAccount(new(r.Policy, r.Name), ct);
+        var user = await credentials.LockAccount(new(policy, name), ct);
         var now = clock.GetUtcNow();
         if (user == null || LoginRules.Locked(user, now)) return null;
         var tenant = db.Query<Tenant>().SingleOrDefault(x => x.ApplicantUserId == user.Id);
         if (tenant == null || user.MustChangePassword || (tenant.Status == "active" && !user.IsActive)) return null;
-        if (!credentials.Verify(user, r.Password)) { LoginRules.Fail(user, now); return null; }
+        if (!credentials.Verify(user, password)) { LoginRules.Fail(user, now); return null; }
         user.FailedLoginCount = 0;
-        return new { tenant.Status, tenant.RejectionReason };
+        return (user, tenant);
     }
-    public Task Handle(Decision decision, CancellationToken ct) => approval.Decide(decision, ct);
+
+    public async Task<object?> Handle(StatusCheck r, CancellationToken ct) =>
+        await Applicant(r.Policy, r.Name, r.Password, ct) is { } found
+            ? new { found.Tenant.Status, found.Tenant.RejectionReason }
+            : null;
+
+    public async Task<object> Handle(ActivateTenant r, CancellationToken ct)
+    {
+        if (!await tenancy.Activate(credentials.Hash(r.Token.Trim()), clock.GetUtcNow(), ct))
+            throw new ApiError(400, "activation");
+        return new { status = "active" };
+    }
+
+    public async Task<object?> Handle(ResendActivation r, CancellationToken ct)
+    {
+        if (await Applicant(r.Policy, r.Name, r.Password, ct) is not { } found) return null;
+        var (user, tenant) = found;
+        if (!tenant.AwaitingActivation) return new { tenant.Status, emailSent = false };
+        var token = IssueToken(tenant);
+        await db.SaveChangesAsync(ct);
+        return new { tenant.Status, emailSent = await Send(user.Email, token, ct) };
+    }
+
     public Task<Guid> Handle(TypeChange r, CancellationToken ct)
     {
         var proposal = r.Policy == "store_types.propose";

@@ -50,8 +50,8 @@ public sealed class PostgresFixture : IAsyncLifetime
             shop.Add(tenant);
             shop.Add(user);
             await shop.SaveChangesAsync();
-            await ShopSeeder.Approve(shop, tenant);
-            await ShopSeeder.Approve(shop, tenant);
+            await ShopSeeder.Activate(shop, tenant, Clock.GetUtcNow());
+            await ShopSeeder.Activate(shop, tenant, Clock.GetUtcNow());
             await tx.CommitAsync();
         }
     }
@@ -61,3 +61,13 @@ public sealed class PostgresFixture : IAsyncLifetime
 
 
 
+
+public sealed class FakeEmailSender : IEmailSender
+{
+    public List<(string Email, string Token)> Sent { get; } = [];
+    public Task<bool> SendActivationAsync(string email, string token, CancellationToken ct)
+    {
+        lock (Sent) Sent.Add((email, token));
+        return Task.FromResult(true);
+    }
+}

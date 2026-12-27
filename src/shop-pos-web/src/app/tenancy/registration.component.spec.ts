@@ -10,7 +10,7 @@ import { RegistrationComponent } from './registration.component';
 async function setup() {
   const request = vi
     .fn()
-    .mockReturnValue(of({ status: 'pending' }))
+    .mockReturnValue(of({ status: 'pending_email', emailSent: true }))
     .mockReturnValueOnce(of({ items: [{ id: '1', nameEn: 'Shop', nameAr: 'محل' }], total: 1 }));
   TestBed.configureTestingModule({
     providers: [
@@ -45,8 +45,8 @@ it('explains invalid input and submits after correction with an existing store t
   expect(request).not.toHaveBeenCalled();
   expect(root.textContent).toContain('my-shop');
   expect(root.textContent).toContain('8');
-  expect(root.querySelectorAll('small')).toHaveLength(3);
-  form.patchValue({ slug: 'my-shop', password: '12345678', storeTypeId: '1' });
+  expect(root.querySelectorAll('small')).toHaveLength(4);
+  form.patchValue({ slug: 'my-shop', password: '12345678', storeTypeId: '1', email: 'ali@example.com' });
   fixture.detectChanges();
   apply.click();
   await fixture.whenStable();
@@ -56,6 +56,7 @@ it('explains invalid input and submits after correction with an existing store t
     expect.objectContaining({ storeTypeId: '1' }),
   );
   expect(root.querySelector('small')).toBeNull();
+  expect(root.textContent).toContain('Check your email');
 });
 
 it('checks status using only credentials', async () => {
@@ -80,7 +81,7 @@ it('shows a short password error while typing and accepts a proposed type after 
     mobile: '0123',
     fullName: 'Ali',
     userName: 'ali',
-
+    email: 'ali@example.com',
     typeEn: 'Grocery',
   });
   const password = root.querySelector<HTMLInputElement>('input[type=password]')!;
@@ -113,6 +114,7 @@ it.each(['محل', 'Shop'])('accepts just one shop name (%s) without a full name
     storeTypeId: '1',
     mobile: '0123',
     userName: 'ali',
+    email: 'ali@example.com',
     password: '12345678',
   });
   apply.click();
@@ -128,6 +130,18 @@ it.each(['محل', 'Shop'])('accepts just one shop name (%s) without a full name
     slug: 'shop',
     storeTypeId: '1',
     mobile: '0123',
-    applicant: { userName: 'ali', fullName: null, password: '12345678' },
+    applicant: { userName: 'ali', fullName: null, email: 'ali@example.com', password: '12345678' },
   });
+});
+
+it('resends the activation link with username and password', async () => {
+  const { fixture, root, form, request } = await setup();
+  form.patchValue({ userName: 'ali', password: '12345678' });
+  root.querySelectorAll('button')[2].click();
+  await fixture.whenStable();
+  expect(request).toHaveBeenCalledWith('POST', 'registrations/resend', {
+    userName: 'ali',
+    password: '12345678',
+  });
+  expect(root.textContent).toContain('new activation link');
 });

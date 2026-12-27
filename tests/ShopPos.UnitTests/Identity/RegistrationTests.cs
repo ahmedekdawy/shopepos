@@ -12,7 +12,7 @@ public class RegistrationTests
     public void RequiresOneShopNameWithoutApplicantFullName(string? ar, string? en, bool valid)
     {
         var request = new Registration(ar, en, "my-shop", "0123",
-            new Applicant(null, "ali", "12345678", null), Guid.NewGuid(), null, null);
+            new Applicant(null, "ali", "12345678", "ali@example.com"), Guid.NewGuid(), null, null);
         Assert.Equal(valid, new RegistrationValidator().Validate(request).IsValid);
     }
 
@@ -23,7 +23,7 @@ public class RegistrationTests
     public void RequiresOneProposedTypeName(string? ar, string? en, bool valid)
     {
         var request = new Registration(null, "Shop", "my-shop", "0123",
-            new Applicant(null, "ali", "12345678", null), null, new(ar, en), null);
+            new Applicant(null, "ali", "12345678", "ali@example.com"), null, new(ar, en), null);
         Assert.Equal(valid, new RegistrationValidator().Validate(request).IsValid);
     }
 
@@ -34,7 +34,7 @@ public class RegistrationTests
     public void CopiesOnlyMissingRegistrationNames(string? ar, string? en, string expectedAr, string expectedEn)
     {
         var request = new Registration(ar, en, "my-shop", "0123",
-            new Applicant(" ", "ali", "12345678", null), null, new(ar, en), null);
+            new Applicant(" ", "ali", "12345678", "ali@example.com"), null, new(ar, en), null);
         var result = request.WithNameDefaults();
         Assert.Equal(expectedAr, result.NameAr);
         Assert.Equal(expectedEn, result.NameEn);
@@ -46,10 +46,22 @@ public class RegistrationTests
     public void KeepsExplicitFullNameAndSelectedStoreType()
     {
         var request = new Registration(null, "Shop", "my-shop", "0123",
-            new Applicant("Ali Ahmed", "ali", "12345678", null), Guid.NewGuid(), null, null);
+            new Applicant("Ali Ahmed", "ali", "12345678", "ali@example.com"), Guid.NewGuid(), null, null);
         var result = request.WithNameDefaults();
         Assert.Equal("Ali Ahmed", result.Applicant.FullName);
         Assert.Null(result.ProposedType);
         Assert.Equal(request.StoreTypeId, result.StoreTypeId);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("not-an-email", false)]
+    [InlineData("ali@example.com", true)]
+    public void RequiresValidApplicantEmail(string? email, bool valid)
+    {
+        var request = new Registration(null, "Shop", "my-shop", "0123",
+            new Applicant(null, "ali", "12345678", email), Guid.NewGuid(), null, null);
+        Assert.Equal(valid, new RegistrationValidator().Validate(request).IsValid);
     }
 }

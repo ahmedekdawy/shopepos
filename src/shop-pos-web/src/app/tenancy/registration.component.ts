@@ -76,6 +76,18 @@ import { RouterLink } from '@angular/router';
       }
     </label>
     <label
+      >{{ t('البريد الإلكتروني', 'Email')
+      }}<input formControlName="email" type="email" required autocomplete="email" dir="ltr" />
+      @if (showError('email')) {
+        <small role="alert">{{
+          t(
+            'أدخل بريداً إلكترونياً صحيحاً، سنرسل إليه رابط التفعيل',
+            'Enter a valid email; we will send the activation link to it'
+          )
+        }}</small>
+      }
+    </label>
+    <label
       >{{ t('كلمة المرور', 'Password')
       }}<input
         formControlName="password"
@@ -95,6 +107,9 @@ import { RouterLink } from '@angular/router';
     <button type="button" (click)="status()" [disabled]="busy()">
       {{ t('تحقق بالاسم وكلمة المرور', 'Check status with username and password') }}
     </button>
+    <button type="button" (click)="resend()" [disabled]="busy()">
+      {{ t('إعادة إرسال رابط التفعيل', 'Resend activation link') }}
+    </button>
     <div role="status">{{ notice() }}</div>
     <a routerLink="/login">{{ t('تسجيل الدخول', 'Sign in') }}</a>
   </form>`,
@@ -113,6 +128,7 @@ export class RegistrationComponent extends Screen {
       typeEn: text(),
       fullName: text(),
       userName: text(),
+      email: text(),
       password: text(),
     },
     {
@@ -144,16 +160,36 @@ export class RegistrationComponent extends Screen {
       return;
     }
     return this.run(async () => {
-      const { userName, fullName, password, typeAr, typeEn, storeTypeId, nameAr, nameEn, ...shop } =
-        this.form.getRawValue();
-      await this.send('POST', 'registrations', {
+      const {
+        userName,
+        fullName,
+        email,
+        password,
+        typeAr,
+        typeEn,
+        storeTypeId,
+        nameAr,
+        nameEn,
+        ...shop
+      } = this.form.getRawValue();
+      const r = await this.send<{ status: string; emailSent: boolean }>('POST', 'registrations', {
         ...shop,
         ...this.names(nameAr, nameEn),
-        applicant: { userName, fullName: fullName.trim() || null, password },
+        applicant: { userName, fullName: fullName.trim() || null, email: email.trim(), password },
         ...(storeTypeId ? { storeTypeId } : { proposedType: this.names(typeAr, typeEn) }),
       });
       this.form.controls.password.reset();
-      this.notice.set(this.t('طلبك قيد المراجعة', 'Application pending'));
+      this.notice.set(
+        r.emailSent
+          ? this.t(
+              'تم التسجيل. تحقق من بريدك الإلكتروني واضغط رابط التفعيل لتفعيل المحل',
+              'Registered. Check your email and open the activation link to activate your shop',
+            )
+          : this.t(
+              'تم التسجيل لكن تعذر إرسال رابط التفعيل. جرّب إعادة الإرسال بالاسم وكلمة المرور',
+              'Registered, but the activation email could not be sent. Try resending with your username and password',
+            ),
+      );
     });
   }
   status() {
@@ -172,10 +208,42 @@ export class RegistrationComponent extends Screen {
       );
       this.notice.set(
         r.status === 'active'
-          ? this.t('تمت الموافقة', 'Approved')
-          : r.status === 'pending'
-            ? this.t('قيد المراجعة', 'Pending')
+          ? this.t('المحل مفعّل، يمكنك تسجيل الدخول', 'Shop is active; you can sign in')
+          : r.status === 'pending_email' || r.status === 'pending'
+            ? this.t(
+                'في انتظار التفعيل: تحقق من بريدك الإلكتروني واضغط رابط التفعيل',
+                'Waiting for activation: check your email and open the activation link',
+              )
             : this.t('مرفوض', 'Rejected') + ' ' + r.rejectionReason,
+      );
+    });
+  }
+  resend() {
+    const { userName, password } = this.form.controls;
+    if (userName.invalid || password.invalid) {
+      userName.markAsTouched();
+      password.markAsTouched();
+      return;
+    }
+    return this.run(async () => {
+      const { userName, password } = this.form.getRawValue();
+      const r = await this.send<{ status: string; emailSent: boolean }>(
+        'POST',
+        'registrations/resend',
+        { userName, password },
+      );
+      this.notice.set(
+        r.status === 'active'
+          ? this.t('المحل مفعّل بالفعل، يمكنك تسجيل الدخول', 'Shop is already active; you can sign in')
+          : r.emailSent
+            ? this.t(
+                'أرسلنا رابط تفعيل جديداً إلى بريدك الإلكتروني',
+                'We sent a new activation link to your email',
+              )
+            : this.t(
+                'تعذر إرسال رابط التفعيل، حاول مرة أخرى لاحقاً',
+                'The activation email could not be sent; try again later',
+              ),
       );
     });
   }

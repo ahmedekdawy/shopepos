@@ -6,7 +6,7 @@ public class FinalSchemaTests(PostgresFixture f) : IClassFixture<PostgresFixture
     public async Task AllModules()
     {
         await using var db = f.Open(f.A);
-        Assert.Equal(4, (await db.Database.GetAppliedMigrationsAsync()).Count());
+        Assert.Equal(5, (await db.Database.GetAppliedMigrationsAsync()).Count());
         var entities = db.Model.GetEntityTypes().Where(x => typeof(IShopRow).IsAssignableFrom(x.ClrType)).ToList();
         Assert.Contains(entities, x => x.ClrType == typeof(UploadedFile));
         Assert.Contains(entities, x => x.ClrType == typeof(SupportReply));
