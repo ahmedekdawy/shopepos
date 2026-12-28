@@ -23,8 +23,15 @@ public class OnboardingContractTests(PostgresFixture f) : IClassFixture<Postgres
             proposedType = new { nameAr = "مخبز", nameEn = "Bakery" }
         };
         // Email is required.
-        var noEmail = await client.PostAsJsonAsync("registrations",
-            input with { applicant = new { fullName = "Owner", userName = "owner", password = applicant.password } });
+        var noEmail = await client.PostAsJsonAsync("registrations", new
+        {
+            input.nameAr,
+            input.nameEn,
+            input.mobile,
+            input.slug,
+            applicant = new { fullName = "Owner", userName = "owner", password = applicant.password },
+            input.proposedType
+        });
         Assert.Equal(HttpStatusCode.BadRequest, noEmail.StatusCode);
 
         var response = await client.PostAsJsonAsync("registrations", input);
