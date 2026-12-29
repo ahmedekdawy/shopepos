@@ -48,7 +48,7 @@ public class OnboardingContractTests(PostgresFixture f) : IClassFixture<Postgres
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("registrations/status", applicant with { password = "incorrect" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,
             (await client.PostAsJsonAsync("registrations/activate", new { token = "not-a-real-token" })).StatusCode);
-        // No admin decision endpoint anymore; platform list is read-only.
+        // No admin decision endpoint anymore; activation is by email only.
         Assert.Equal(HttpStatusCode.NotFound,
             (await staff.PostAsJsonAsync($"platform/tenants/{id}/decision", new { approve = true })).StatusCode);
         Assert.Contains("shop", await staff.GetStringAsync("platform/tenants"));

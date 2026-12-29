@@ -1,6 +1,7 @@
 namespace ShopPos.Api;
 
 public record TypeInput(string? NameAr, string? NameEn, string? Status);
+public record DeleteTenantInput(string? ConfirmSlug);
 
 [ApiController, Route("api/v1"), Authorize(Policy = "live")]
 public class TenantsController(ISender sender) : ControllerBase
@@ -17,6 +18,12 @@ public class TenantsController(ISender sender) : ControllerBase
     public async Task<IActionResult> Status(Login input) => await sender.Send(new StatusCheck(input.UserName, input.Password)) is { } result ? Ok(result) : Unauthorized();
     [HttpGet("platform/tenants")]
     public Task<object> Tenants(int page = 1, int pageSize = 50) => sender.Send(new ListRequest("tenants.manage", page, pageSize));
+    [HttpPost("platform/tenants/{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id, DeleteTenantInput input)
+    {
+        await sender.Send(new DeleteTenant(id, input.ConfirmSlug));
+        return NoContent();
+    }
     [HttpGet("platform/store-types")]
     public Task<object> AllTypes(int page = 1, int pageSize = 50) => sender.Send(new ListRequest("store_types.manage", page, pageSize));
     [HttpPost("platform/store-types")]

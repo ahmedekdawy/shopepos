@@ -115,6 +115,17 @@ its branch, settings, roles, pages and first Admin. There is no admin
 approval step. The applicant can resend the link or check status from the
 registration page with their username and password.
 
+The platform admin can permanently delete a shop from the platform shops
+page (`POST /api/v1/platform/tenants/{id}/delete`). Deletion requires typing
+the shop slug exactly and removes the tenant and all its data (users,
+sessions, branches, settings, roles, pages, notifications, support tickets,
+file metadata and tenant audit rows) in one transaction; it cannot be
+undone. A platform-scoped audit entry recording the deletion is kept.
+Unapproved store types proposed by the shop and used by no other shop are
+deleted too; approved or shared types stay. After deletion the slug,
+username and email can be registered again. Uploaded file blobs in external
+storage are not removed by this endpoint, only their metadata rows.
+
 Non-secret email settings are already in `src/ShopPos.Api/appsettings.json`
 (Gmail SMTP: `smtp.gmail.com`, port 587, SSL on, sender
 `ahmedekdawy@gmail.com`). Only the password is missing, and it must never be

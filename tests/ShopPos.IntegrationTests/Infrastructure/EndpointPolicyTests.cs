@@ -19,7 +19,7 @@ public class EndpointPolicyTests(PostgresFixture f, ITestOutputHelper output) : 
             "POST auth/login","POST platform/auth/login","POST auth/logout","POST auth/refresh","POST auth/change-temporary-password",
             "GET me","GET me/menu","PUT me/language","GET store-types","POST registrations","POST registrations/status",
             "POST registrations/activate","POST registrations/resend",
-            "GET platform/tenants","GET platform/store-types","POST platform/store-types",
+            "GET platform/tenants","POST platform/tenants/{id}/delete","GET platform/store-types","POST platform/store-types",
             "PATCH platform/store-types/{id}","POST store-types/proposals","GET users","GET users/{id}","POST users","PATCH users/{id}",
             "DELETE users/{id}","POST users/{id}/reset-password","PUT users/{id}/roles","GET roles","GET permissions","POST roles",
             "PATCH roles/{id}","PUT roles/{id}/grants","GET pages","PUT pages","GET audit","GET settings","PUT settings",

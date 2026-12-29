@@ -106,6 +106,12 @@ Approved on 2026-12-20 for Phase 001. The following criteria apply alongside the
   user (JWT claim) — never from client-supplied ids alone.
 - Platform super-admin role: view tenants, approve proposed store types,
   manage global lists; platform users are separate from tenant users.
+- [ ] Platform admin can permanently delete a tenant and all its data
+  (`POST /platform/tenants/{id}/delete`, `tenants.manage`), confirmed by
+  typing the tenant slug exactly; wrong confirmation deletes nothing.
+  Deletion is hard and irreversible, leaves a platform-scoped audit entry,
+  and frees the slug, username and email for reuse. Tenant users can never
+  delete a tenant, including their own.
 - [ ] Self-service registration requires an email and creates a `pending_email` shop and applicant. Shops waiting for activation have no business or public access. Only the applicant can check status or resend the activation link with their credentials. A store type proposal can remain pending independently.
 - [ ] Clicking the emailed activation link atomically activates the applicant as first Admin and seeds the branch, roles, grants, pages and settings. The token is single-use, expires in 24 hours, and only its hash is stored; resending rotates it. A failure leaves no partial setup. Audit the activation.
 - Tenant onboarding: register shop, choose store type from the global list

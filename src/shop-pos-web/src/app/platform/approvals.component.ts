@@ -2,8 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Screen, Named, text } from '../shared/screen';
 import { ActivatedRoute } from '@angular/router';
-// Store types still need platform approval; tenants activate by email, so
-// the platform tenants list is read-only.
+// Store types still need platform approval; tenants activate by email.
+// The platform admin can permanently delete a tenant and all its data,
+// confirmed by typing the tenant slug.
+type Row = Named & { status: string; slug?: string };
 @Component({
   imports: [ReactiveFormsModule],
   template: ` <section class="card">
@@ -21,6 +23,35 @@ import { ActivatedRoute } from '@angular/router';
           <button (click)="decide(row.id, false)">{{ t('رفض', 'Reject') }}</button>
         } @else {
           {{ statusLabel(row.status) }}
+          @if (!types) {
+            <button (click)="askDelete(row)">{{ t('حذف المحل', 'Delete shop') }}</button>
+          }
+        }
+        @if (deleting()?.id === row.id) {
+          <div role="alert">
+            <p>
+              {{
+                t(
+                  'تحذير: سيتم حذف المحل وكل بياناته نهائيًا ولا يمكن التراجع. اكتب كود المحل للتأكيد:',
+                  'Warning: the shop and all its data will be permanently deleted. This cannot be undone. Type the shop code to confirm:'
+                )
+              }}
+              <strong dir="ltr">{{ row.slug }}</strong>
+            </p>
+            <label>
+              {{ t('كود المحل', 'Shop code') }}
+              <input [formControl]="confirmSlug" dir="ltr" autocomplete="off" />
+            </label>
+            <button
+              [disabled]="busy() || confirmSlug.value.trim() !== row.slug"
+              (click)="deleteTenant(row)"
+            >
+              {{ t('حذف نهائي', 'Delete permanently') }}
+            </button>
+            <button [disabled]="busy()" (click)="deleting.set(null)">
+              {{ t('إلغاء', 'Cancel') }}
+            </button>
+          </div>
         }
       </article>
     }
@@ -30,7 +61,9 @@ import { ActivatedRoute } from '@angular/router';
 export class ApprovalsComponent extends Screen {
   types = inject(ActivatedRoute).snapshot.data['types'] === true;
   path = this.types ? 'platform/store-types' : 'platform/tenants';
-  rows = signal<(Named & { status: string })[]>([]);
+  rows = signal<Row[]>([]);
+  deleting = signal<Row | null>(null);
+  confirmSlug = text();
   ar = text();
   en = text();
   constructor() {
@@ -59,6 +92,20 @@ export class ApprovalsComponent extends Screen {
         status: approve ? 'approved' : 'rejected',
       });
       await this.load();
+    });
+  }
+  askDelete(row: Row) {
+    this.confirmSlug.reset();
+    this.deleting.set(row);
+  }
+  deleteTenant(row: Row) {
+    return this.run(async () => {
+      await this.send('POST', this.path + '/' + row.id + '/delete', {
+        confirmSlug: this.confirmSlug.value.trim(),
+      });
+      this.deleting.set(null);
+      this.rows.update((rows) => rows.filter((r) => r.id !== row.id));
+      this.notice.set(this.t('تم حذف المحل وكل بياناته', 'Shop and all its data deleted'));
     });
   }
 }

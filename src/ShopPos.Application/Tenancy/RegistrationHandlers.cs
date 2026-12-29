@@ -59,6 +59,14 @@ public record ResendActivation(string Name, string Password) : IRequest<object?>
 {
     public string Policy => "credential.application_status";
 }
+public record DeleteTenant(Guid Id, string? ConfirmSlug) : IRequest, ICommand
+{
+    public string Policy => "tenants.manage";
+}
+public sealed class DeleteTenantValidator : AbstractValidator<DeleteTenant>
+{
+    public DeleteTenantValidator() => RuleFor(x => x.ConfirmSlug).NotEmpty().MaximumLength(200);
+}
 public record TypeChange(string Policy, Guid? Id, string? NameAr, string? NameEn, string? Status) : IRequest<Guid>, ICommand;
 public record ListRequest(string Policy, int Page = 1, int PageSize = 50, Guid? Id = null) : IRequest<object>, IOperation
 {
@@ -74,13 +82,16 @@ public interface ITenancy
     /// <summary>Activates the tenant holding this token hash. Returns false for
     /// an unknown, expired, or already-used token.</summary>
     Task<bool> Activate(string tokenHash, DateTimeOffset now, CancellationToken ct);
+    /// <summary>Permanently deletes the tenant and all its data. Platform
+    /// principal only; confirmSlug must match the tenant slug exactly.</summary>
+    Task Delete(Guid id, string confirmSlug, DateTimeOffset now, CancellationToken ct);
     object Tenants(ListRequest query);
 }
 public sealed class RegistrationHandlers(RequestContext current, IStore db, ICredentials credentials, ITenancy tenancy,
     IEmailSender email, TimeProvider clock)
     : IRequestHandler<Registration, object>, IRequestHandler<StatusCheck, object?>,
       IRequestHandler<ActivateTenant, object>, IRequestHandler<ResendActivation, object?>,
-      IRequestHandler<TypeChange, Guid>
+      IRequestHandler<DeleteTenant>, IRequestHandler<TypeChange, Guid>
 {
     private string IssueToken(Tenant tenant)
     {
@@ -156,6 +167,9 @@ public sealed class RegistrationHandlers(RequestContext current, IStore db, ICre
         await db.SaveChangesAsync(ct);
         return new { tenant.Status, emailSent = await Send(user.Email, token, ct) };
     }
+
+    public Task Handle(DeleteTenant r, CancellationToken ct) =>
+        tenancy.Delete(r.Id, r.ConfirmSlug!.Trim(), clock.GetUtcNow(), ct);
 
     public Task<Guid> Handle(TypeChange r, CancellationToken ct)
     {
