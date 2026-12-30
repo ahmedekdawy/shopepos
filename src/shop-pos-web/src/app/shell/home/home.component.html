@@ -1,0 +1,22 @@
+<section class="card">
+    <h2>
+      {{ 'welcome' | translate }}، {{ session.profile()?.fullName || session.profile()?.userName }}
+    </h2>
+    @if (session.denied()) {
+      <div role="alert">{{ 'denied' | translate }}</div>
+    }
+    @if (session.allows('tenants.manage')) {
+      <a routerLink="/platform/tenants">{{ 'shops' | translate }}</a>
+    }
+    @if (session.allows('store_types.manage')) {
+      <a routerLink="/platform/store-types">{{ 'types' | translate }}</a>
+    }
+    @if (session.allows('support.manage')) {
+      <a routerLink="/platform/tickets">{{ 'tickets' | translate }}</a>
+    }
+    <a routerLink="/support">{{ 'help' | translate }}</a>
+    @if (session.allows('uploads.manage')) {
+      <shop-uploads />
+    }
+    <nav><shop-menu [items]="session.menu()" /></nav>
+  </section>

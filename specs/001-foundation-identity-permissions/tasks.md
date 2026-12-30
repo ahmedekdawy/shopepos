@@ -231,6 +231,7 @@ Each contiguous group marked [P] can start together once preceding prerequisites
 - [ ] T103 Run backend and Angular suites and production build per quickstart.md. Record sanitized results, device context, fixture size, protected read p95 and query counts without inventing thresholds in `specs/001-foundation-identity-permissions/validation.md`.
 - [ ] T104 Record desktop, tablet, Android and installed iOS PWA checks, shared-device privacy, push and approved TeraBox outcomes. Mark unavailable provider checks pending in `specs/001-foundation-identity-permissions/device-review.md`.
 - [ ] T105 Run $speckit-converge against spec.md and permissions.md, linking each acceptance criterion to evidence and recording outstanding gaps or approved waivers in `specs/001-foundation-identity-permissions/validation.md`.
+- [X] T106 Refactor every Angular component into its own folder split into `<name>.component.ts`/`.html`/`.scss` (spec in same folder), remove all inline `template:`/`styles:`, and enforce Reactive Forms only (no ngModel/FormsModule) with `src/shop-pos-web/src/app/architecture.spec.ts` (constitution v1.3.0, Ahmed 2026-12-30). Pure structure change, templates/styles moved verbatim, no behavior change. Evidence: architecture test RED before (2 failed/2 passed), GREEN after; full `ng test` 16/16 passed (12 existing + 4 architecture) and `ng build` passed on branch `frontend-component-structure`.
 
 ## Dependencies and execution order
 

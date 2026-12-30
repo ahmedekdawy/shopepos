@@ -1,0 +1,49 @@
+ <section class="card">
+    <h2>{{ types ? t('أنواع المحلات', 'Store types') : t('المحلات', 'Shops') }}</h2>
+    @if (types) {
+      <label>{{ t('الاسم بالعربية', 'Arabic name') }}<input [formControl]="ar" /></label
+      ><label>{{ t('الاسم بالإنجليزية', 'English name') }}<input [formControl]="en" /></label>
+      <button (click)="create()">{{ t('إضافة', 'Add') }}</button>
+    }
+    @for (row of rows(); track row.id) {
+      <article>
+        <h3>{{ label(row) }}</h3>
+        @if (types && row.status === 'pending') {
+          <button (click)="decide(row.id, true)">{{ t('قبول', 'Approve') }}</button>
+          <button (click)="decide(row.id, false)">{{ t('رفض', 'Reject') }}</button>
+        } @else {
+          {{ statusLabel(row.status) }}
+          @if (!types) {
+            <button (click)="askDelete(row)">{{ t('حذف المحل', 'Delete shop') }}</button>
+          }
+        }
+        @if (deleting()?.id === row.id) {
+          <div role="alert">
+            <p>
+              {{
+                t(
+                  'تحذير: سيتم حذف المحل وكل بياناته نهائيًا ولا يمكن التراجع. اكتب كود المحل للتأكيد:',
+                  'Warning: the shop and all its data will be permanently deleted. This cannot be undone. Type the shop code to confirm:'
+                )
+              }}
+              <strong dir="ltr">{{ row.slug }}</strong>
+            </p>
+            <label>
+              {{ t('كود المحل', 'Shop code') }}
+              <input [formControl]="confirmSlug" dir="ltr" autocomplete="off" />
+            </label>
+            <button
+              [disabled]="busy() || confirmSlug.value.trim() !== row.slug"
+              (click)="deleteTenant(row)"
+            >
+              {{ t('حذف نهائي', 'Delete permanently') }}
+            </button>
+            <button [disabled]="busy()" (click)="deleting.set(null)">
+              {{ t('إلغاء', 'Cancel') }}
+            </button>
+          </div>
+        }
+      </article>
+    }
+    <div role="alert">{{ notice() }}</div>
+  </section>

@@ -1,0 +1,14 @@
+ <ul>
+    @for (item of items(); track item.route) {
+      <li>
+        @if (item.children.length) {
+          <strong>{{ i18n.currentLang() === 'ar' ? item.titleAr : item.titleEn }}</strong>
+          <shop-menu [items]="item.children" />
+        } @else {
+          <a [routerLink]="item.route">{{
+            i18n.currentLang() === 'ar' ? item.titleAr : item.titleEn
+          }}</a>
+        }
+      </li>
+    }
+  </ul>

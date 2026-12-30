@@ -1,0 +1,55 @@
+ <section class="card">
+    <h2>{{ t('المستخدمون', 'Users') }}</h2>
+    @for (u of users(); track u.id) {
+      <button (click)="edit(u)">
+        @if (u.fullName) {
+          {{ u.fullName }} ·
+        }
+        {{ u.userName }}
+      </button>
+    }
+    @if (session.allows('users.manage')) {
+      <button (click)="clear()">{{ t('مستخدم جديد', 'New user') }}</button>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <label
+          >{{ t('الاسم', 'Name') }}<input formControlName="fullName" [required]="!id()"
+        /></label>
+        <label
+          >{{ t('اسم المستخدم', 'Username') }}<input formControlName="userName" required
+        /></label>
+        @if (!id()) {
+          <label
+            >{{ t('كلمة المرور', 'Password')
+            }}<input
+              type="password"
+              formControlName="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+          /></label>
+        }
+        <label
+          >{{ t('الأدوار', 'Roles')
+          }}<select multiple formControlName="roleIds">
+            @for (r of roles(); track r.id) {
+              <option [value]="r.id">{{ label(r) }}</option>
+            }
+          </select></label
+        >
+        <label class="inline"
+          ><input type="checkbox" formControlName="isActive" />{{ t('نشط', 'Active') }}</label
+        >
+        <button [disabled]="busy() || form.invalid">{{ t('حفظ', 'Save') }}</button>
+      </form>
+      @if (id()) {
+        <button (click)="reset()">{{ t('إعادة تعيين كلمة المرور', 'Reset password') }}</button>
+        @if (temporary()) {
+          <output dir="ltr">{{ temporary() }}</output><button (click)="temporary.set('')">
+            {{ t('إخفاء', 'Dismiss') }}
+          </button>
+        }
+        <button (click)="retire()">{{ t('إيقاف وحذف الأدوار', 'Retire account') }}</button>
+      }
+    }
+    <div role="alert">{{ notice() }}</div>
+  </section>

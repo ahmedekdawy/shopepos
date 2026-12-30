@@ -1,0 +1,32 @@
+
+    <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+      <h2>{{ (challenge() ? 'change' : 'login') | translate }}</h2>
+      @if (!challenge()) {
+        <label
+          >{{ 'username' | translate }}<input formControlName="userName" autocomplete="username"
+        /></label>
+        <label class="inline"
+          ><input type="checkbox" formControlName="platform" /> {{ 'platform' | translate }}</label
+        >
+      }
+      <label
+        >{{ (challenge() ? 'newPassword' : 'password') | translate }}
+        <input
+          formControlName="password"
+          type="password"
+          [autocomplete]="challenge() ? 'new-password' : 'current-password'"
+        />
+      </label>
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <small>{{ 'minimum' | translate }}</small>
+      }
+      <div role="alert">{{ message() | translate }}</div>
+      <button [disabled]="busy() || form.invalid">
+        {{ (challenge() ? 'change' : 'login') | translate }}
+      </button>
+      @if (challenge()) {
+        <button type="button" (click)="cancel()">{{ 'back' | translate }}</button>
+      }
+      <a routerLink="/register">{{ 'register' | translate }}</a>
+    </form>
+  

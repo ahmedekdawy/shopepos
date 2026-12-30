@@ -1,0 +1,20 @@
+ <label
+      >{{ purpose() === 'logo' ? t('شعار مربع', 'Square logo') : t('رفع ملف', 'Upload file') }}
+      <input
+        type="file"
+        [disabled]="busy()"
+        (change)="choose($event)"
+        [accept]="
+          purpose() === 'logo' ? '.png,.jpg,.jpeg,.webp' : '.png,.jpg,.jpeg,.webp,.pdf,.csv,.xlsx'
+        "
+    /></label>
+    @if (busy()) {
+      <progress [attr.aria-label]="t('رفع', 'Uploading')"></progress>
+    }
+    @if (failed()) {
+      <button type="button" (click)="upload()">{{ t('إعادة المحاولة', 'Retry') }}</button>
+    }
+    @if (purpose() === 'logo') {
+      <button type="button" (click)="remove()">{{ t('إزالة الشعار', 'Remove logo') }}</button>
+    }
+    <div role="status">{{ notice() }}</div>

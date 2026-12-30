@@ -1,0 +1,34 @@
+ <section class="card">
+    <h2>{{ t('الإشعارات', 'Notifications') }}</h2>
+    @for (item of items(); track item.id) {
+      <article>
+        <a [routerLink]="item.link">{{ item.title }}</a>
+        <p>{{ item.body }}</p>
+        @if (!item.isRead) {
+          <button (click)="read(item)">{{ t('تحديد كمقروء', 'Mark read') }}</button>
+        }
+      </article>
+    } @empty {
+      <p>{{ t('لا توجد إشعارات', 'No notifications') }}</p>
+    }
+    @for (p of prefs; track p.type) {
+      <fieldset>
+        <legend>{{ p.type === 'test' ? t('اختبار', 'Test') : t('الدعم', 'Support') }}</legend>
+        <label class="inline"
+          ><input type="checkbox" [formControl]="p.inApp" />{{ t('داخل التطبيق', 'In app') }}</label
+        >
+        <label class="inline"
+          ><input type="checkbox" [formControl]="p.push" />{{ t('إشعارات الجهاز', 'Push') }}</label
+        >
+        <button (click)="save(p.type, p.inApp.value, p.push.value)">{{ t('حفظ', 'Save') }}</button>
+      </fieldset>
+    }
+    @if (push.isEnabled && session.profile()?.vapidPublicKey) {
+      <button (click)="subscribe()">{{ t('تفعيل هذا الجهاز', 'Enable this device') }}</button>
+      <button (click)="remove()">{{ t('إزالة الجهاز', 'Remove device') }}</button>
+    }
+    @if (session.allows('notifications.manage')) {
+      <button (click)="test()">{{ t('إرسال اختبار', 'Send test') }}</button>
+    }
+    <div role="status">{{ notice() }}</div>
+  </section>

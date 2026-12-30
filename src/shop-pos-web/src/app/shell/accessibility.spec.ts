@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideTranslateService } from '@ngx-translate/core';
-import { App } from '../app';
+import { App } from '../app/app.component';
 import { routes } from '../app.routes';
 import { Router } from '@angular/router';
 

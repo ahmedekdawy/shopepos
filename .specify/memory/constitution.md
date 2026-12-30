@@ -52,11 +52,17 @@ approving user are logged.
   use case (commands write, queries read), EF Core latest stable (11.0.1).
 - Frontend: Angular (latest stable at implementation), **Reactive Forms
   only** (FormGroup/FormControl/FormArray, typed forms; no template-driven
-  ngModel forms except trivial search inputs), lazy-loaded
+  forms, no ngModel, no FormsModule — no exceptions), lazy-loaded
   feature modules/standalone components, fully responsive (mobile, tablet,
   desktop/POS), delivered as an installable Progressive Web App (PWA) with
   service worker, offline shell/cache for static assets and read-only cached
-  data, and Web Push notifications on mobile and web.
+  data, and Web Push notifications on mobile and web. Every component
+  lives in its own folder named after it, split into three files —
+  `<name>.component.ts`, `<name>.component.html`, `<name>.component.scss`
+  (plus `<name>.component.spec.ts` in the same folder where a test exists);
+  no inline `template:` or `styles:`. The component-folder, three-file and
+  Reactive-Forms-only rules are enforced by the architecture test in
+  `src/shop-pos-web/src/app/architecture.spec.ts`.
 - Database: PostgreSQL; one database for the modular monolith, schema/migrations in
   source control. All table, column, index, and constraint names are
   lowercase snake_case (EF Core snake-case naming convention enforced by test).
@@ -102,7 +108,7 @@ This constitution supersedes ad-hoc decisions. Amendments require updating
 this file with a version bump and a note in the affected phase specs.
 Complexity beyond the modular monolith must be justified in a plan.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-15 (Ahmed's requirements: bilingual Arabic-default, PostgreSQL lowercase snake_case, latest .NET/EF Core, Clean Architecture + CQRS/MediatR, responsive PWA + Web Push, TeraBox uploads, split payments cash/credit/debit/InstaPay, customer & supplier/buyer installment accounts, shortage alerts; v1.2.0 same day: multi-tenancy, store types, item templates with JSON properties and allowed-value lists, public landing page with opt-in sharing, public item details, tenant profile with map/WhatsApp)
+**Version**: 1.3.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-30 (v1.3.0: Ahmed — every frontend component in its own folder split into .component.ts/.html/.scss, no inline template/styles, Reactive Forms only with the ngModel search-input exception removed, enforced by architecture.spec.ts; previously 2026-12-15: Ahmed's requirements: bilingual Arabic-default, PostgreSQL lowercase snake_case, latest .NET/EF Core, Clean Architecture + CQRS/MediatR, responsive PWA + Web Push, TeraBox uploads, split payments cash/credit/debit/InstaPay, customer & supplier/buyer installment accounts, shortage alerts; v1.2.0 same day: multi-tenancy, store types, item templates with JSON properties and allowed-value lists, public landing page with opt-in sharing, public item details, tenant profile with map/WhatsApp)
 
 ## Multi-Tenancy and Public Marketplace (added 2026-12-15, Ahmed)
 

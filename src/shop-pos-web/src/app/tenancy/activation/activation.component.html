@@ -1,0 +1,30 @@
+ <section class="card">
+    <h2>{{ t('تفعيل المحل', 'Activate your shop') }}</h2>
+    @switch (state()) {
+      @case ('working') {
+        <div role="status">{{ t('جارٍ التفعيل...', 'Activating...') }}</div>
+      }
+      @case ('done') {
+        <div role="status">
+          {{
+            t(
+              'تم تفعيل محلك بنجاح. يمكنك تسجيل الدخول الآن',
+              'Your shop is active. You can sign in now'
+            )
+          }}
+        </div>
+        <a routerLink="/login">{{ t('تسجيل الدخول', 'Sign in') }}</a>
+      }
+      @default {
+        <div role="alert">
+          {{
+            t(
+              'رابط التفعيل غير صحيح أو منتهٍ أو مستخدم من قبل. اطلب رابطاً جديداً من صفحة التسجيل بالاسم وكلمة المرور',
+              'This activation link is invalid, expired, or already used. Request a new link from the registration page with your username and password'
+            )
+          }}
+        </div>
+        <a routerLink="/register">{{ t('إعادة إرسال رابط التفعيل', 'Resend activation link') }}</a>
+      }
+    }
+  </section>
