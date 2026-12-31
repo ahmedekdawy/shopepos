@@ -14,7 +14,7 @@ public record TicketInput(string Subject, string Description, Guid? AttachmentId
     public string Policy => "support.create";
 }
 public record TicketAction(Guid Id, string? Body, bool Close) : IRequest, ICommand { public string Policy => "support.manage"; }
-public record Tickets(string Policy, Guid? Id, int Page, int PageSize, bool English = false) : IRequest<object>, IOperation;
+public record Tickets(string Policy, Guid? Id, int Page, int PageSize, bool English = false, GridQuery? Criteria = null) : IRequest<object>, IOperation;
 public sealed class TicketHandlers(IStore db, RequestContext context, ISupportAccess access, INotificationSender sender, TimeProvider clock)
     : IRequestHandler<TicketInput, Guid>, IRequestHandler<TicketAction>, IRequestHandler<Tickets, object>
 {
@@ -53,9 +53,9 @@ public sealed class TicketHandlers(IStore db, RequestContext context, ISupportAc
         var platform = r.Policy == "support.manage";
         if (r.Id == null)
         {
-            var q = new ListRequest(r.Policy, r.Page, r.PageSize);
+            var q = new ListRequest(r.Policy, r.Page, r.PageSize, Criteria: r.Criteria);
             if (platform) return access.List(q);
-            return q.Slice(db.Query<SupportTicket>().OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Select(x => new { x.Id, x.Subject, x.Status, x.CreatedAt }));
+            return q.Slice(q.Grid.Tickets(db.Query<SupportTicket>()).Select(x => new { x.Id, x.Subject, x.Status, x.CreatedAt }));
         }
         if (platform) await access.Bind(r.Id.Value, false, ct);
         var ticket = db.Query<SupportTicket>().SingleOrDefault(x => x.Id == r.Id) ?? throw new ApiError(404, "missing");

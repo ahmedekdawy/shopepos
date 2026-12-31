@@ -1,0 +1,15 @@
+# Phase 0 — Design decisions
+
+Evidence comes from the current checkout, [Spec 011](spec.md) and the [constitution](../../.specify/memory/constitution.md). These are proposed changes.
+
+| Decision | Evidence and rationale | Alternative considered |
+| --- | --- | --- |
+| Move the recursive menu into the signed-in shell. Use the authorized hierarchy plus registered routes for crumbs and active parents. | Home alone renders the tree. CurrentUserQueries.Menu already orders active pages and prunes inaccessible branches. Session.MenuItem lacks the returned icon. Map known icons locally and fall back to text. | A second static sidebar would diverge from configured page order and access changes. |
+| Share presentation and query state across independently lazy-loaded features. Use semantic tables, native dialogs, logical CSS and typed Reactive Forms. | Angular, RxJS, translations and SCSS are already installed. The current 32rem card caps desktop width. Keep that pattern for entry forms only. | A third-party grid would add a dependency and require separate RTL, accessibility and bundle validation. |
+| Read one page per submitted query through Api.request and switchMap. | shared/screen.ts list loops through every page and run ignores new work while busy. Audit already requests individual pages. Preserve command submission protection separately. | Filtering a downloaded list fails the volume and disclosure requirements. |
+| Retain numbered offset paging, with explicit ordering and a unique tie-break. | ListRequest.Slice already applies Skip, Take and Count to queryable data. Existing page numbers and total support jumping directly to a page. | Cursor paging complicates arbitrary jumps. Offset pagination may move rows under concurrent writes. Requery on return and test exact traversal on unchanged data. |
+| Extend each authorized read with narrowly typed criteria. | UserHandlers.Lists multiplexes roles and permissions. TenantService and SupportAccess have dedicated platform checks. Existing list rows lack user role labels. Filter membership before slicing and batch labels for returned IDs. | A general query endpoint accepting arbitrary column or policy names would bypass module ownership. |
+| Store return context in memory and keep private responses out of persistent caches. | shared/api.ts requests no-store and service-worker bypass. Shell tests require private content cleared offline. A user can change shop or lose access during navigation. | Persisting search terms, record names or rows in URLs or local storage increases disclosure risk. Reload starts a fresh list. |
+| Integrate item and dashboard data through the owning modules when available. | No Catalog or Reports controller exists in this checkout. Specs 002 and 007 define the business data. Home can already show workspace identity, tools and shortcuts. | Inventing totals or computing them from a partial grid could misstate shop activity. Use test fixtures only in tests. |
+
+The grid page size, filter behavior, design direction and dashboard scope follow the five recorded decisions. No additional product decision is required for this design.

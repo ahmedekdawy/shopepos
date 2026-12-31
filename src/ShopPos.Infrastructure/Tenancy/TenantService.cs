@@ -8,7 +8,14 @@ public sealed class TenantService(ShopPosDbContext db, RequestContext context) :
     public object Tenants(ListRequest query)
     {
         if (!context.IsPlatform) throw new ApiError(403, "forbidden");
-        return query.Slice(db.Set<Tenant>().IgnoreQueryFilters().OrderBy(t => t.Slug)
+        var g = query.Grid;
+        var term = g.Term;
+        var rows = db.Set<Tenant>().IgnoreQueryFilters();
+        if (term != "") rows = rows.Where(t => t.NameAr!.Contains(term) || t.NameEn!.ToLower().Contains(term) || t.Slug.ToLower().Contains(term));
+        if (g.Status != null) rows = rows.Where(t => t.Status == g.Status);
+        var ordered = g.Sort == null ? rows.OrderBy(t => t.Slug)
+            : g.Order(rows, "name", t => g.English ? t.NameEn ?? t.NameAr : t.NameAr ?? t.NameEn, t => t.Id);
+        return query.Slice(ordered
             .Select(t => new { t.Id, t.Slug, t.NameAr, t.NameEn, t.Mobile, t.Status, t.StoreTypeId, t.RejectionReason }));
     }
 

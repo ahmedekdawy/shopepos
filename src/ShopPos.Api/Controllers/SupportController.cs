@@ -9,9 +9,9 @@ public class SupportController(ISender sender) : ControllerBase
     [HttpPost("support/tickets")]
     public async Task<IActionResult> Create(TicketInput input) => StatusCode(201, new { id = await sender.Send(input) });
     [HttpGet("support/tickets"), HttpGet("support/tickets/{id:guid}")]
-    public Task<object> Shop([FromRoute] Guid? id, int page = 1, int pageSize = 50) => sender.Send(new Tickets("support.create", id, page, pageSize));
+    public Task<object> Shop([FromRoute] Guid? id, [FromQuery] GridQuery filters, int page = 1, int pageSize = 50) => sender.Send(new Tickets("support.create", id, page, pageSize, Criteria: filters));
     [HttpGet("platform/tickets"), HttpGet("platform/tickets/{id:guid}")]
-    public Task<object> Platform([FromRoute] Guid? id, int page = 1, int pageSize = 50) => sender.Send(new Tickets("support.manage", id, page, pageSize));
+    public Task<object> Platform([FromRoute] Guid? id, [FromQuery] GridQuery filters, int page = 1, int pageSize = 50) => sender.Send(new Tickets("support.manage", id, page, pageSize, Criteria: filters));
     [HttpPost("platform/tickets/{id:guid}/replies")]
     public async Task<IActionResult> Answer(Guid id, Reply input) { await sender.Send(new TicketAction(id, input.Body, false)); return NoContent(); }
     [HttpPost("platform/tickets/{id:guid}/close")]

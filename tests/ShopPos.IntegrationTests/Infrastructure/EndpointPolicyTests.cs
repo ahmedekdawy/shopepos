@@ -16,6 +16,7 @@ public class EndpointPolicyTests(PostgresFixture f, ITestOutputHelper output) : 
         var operations = document.GetProperty("paths").EnumerateObject()
             .SelectMany(p => p.Value.EnumerateObject().Select(m => m.Name.ToUpperInvariant() + " " + p.Name.Replace("/api/v1/", ""))).Order().ToArray();
         string[] expected = [
+            "GET users/role-options","GET roles/{id}","GET pages/{id}","PUT pages/{id}",
             "POST auth/login","POST platform/auth/login","POST auth/logout","POST auth/refresh","POST auth/change-temporary-password",
             "GET me","GET me/menu","PUT me/language","GET store-types","POST registrations","POST registrations/status",
             "POST registrations/activate","POST registrations/resend",

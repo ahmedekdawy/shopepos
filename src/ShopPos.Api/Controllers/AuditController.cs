@@ -4,6 +4,6 @@ namespace ShopPos.Api;
 public class AuditController(ISender sender) : ControllerBase
 {
     [HttpGet]
-    public Task<object> Audit(Guid? actor, string? action, DateTimeOffset? from, DateTimeOffset? to, int page = 1, int pageSize = 50)
-        => sender.Send(new AuditQuery(actor, action, from, to, page, pageSize));
+    public Task<object> Audit([FromQuery] GridQuery filters, Guid? actor, string? action, DateTimeOffset? from, DateTimeOffset? to, int page = 1, int pageSize = 50)
+        => sender.Send(new AuditQuery(actor, action, from, to, page, pageSize, filters));
 }

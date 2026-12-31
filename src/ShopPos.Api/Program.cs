@@ -1,7 +1,5 @@
-using System.Diagnostics;
+using ShopPos.Api;
 using FluentValidation;
-
-using Microsoft.EntityFrameworkCore;
 
 using ShopPos.Infrastructure;
 
@@ -77,31 +75,7 @@ services.AddAuthorization(options =>
 var app = builder.Build();
 app.UseHttpsRedirection();
 app.UseCors();
-app.Use(async (ctx, next) =>
-{
-    ctx.Response.Headers.CacheControl = "no-store";
-    try
-    {
-        await next();
-        if (!ctx.Response.HasStarted && ctx.Response.StatusCode >= 400)
-            await Problem(ctx, ctx.Response.StatusCode, "http_" + ctx.Response.StatusCode);
-    }
-    catch (Exception ex) when (!ctx.Response.HasStarted && !ctx.RequestAborted.IsCancellationRequested)
-    {
-        var (status, code) = ex switch
-        {
-            ApiError e => (e.Status, e.Code),
-            ValidationException or ArgumentException => (400, "validation"),
-            UnauthorizedAccessException => (403, "forbidden"),
-            DbUpdateConcurrencyException => (409, "conflict"),
-            DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: "23505" } } => (409, "duplicate"),
-            Npgsql.NpgsqlException or TimeoutException => (503, "authority_unavailable"),
-            _ => (500, "internal")
-        };
-        app.Logger.LogWarning("Request failed with {Code} ({TraceId})", code, ctx.TraceIdentifier);
-        await Problem(ctx, status, code, (ex as ValidationException)?.Errors.Select(x => x.PropertyName));
-    }
-});
+app.UseMiddleware<ApiErrorMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
@@ -120,29 +94,4 @@ if (app.Configuration["Bootstrap:UserName"] is { Length: > 0 } name &&
 }
 app.Run();
 
-static Task Problem(HttpContext ctx, int status, string code, IEnumerable<string>? fields = null)
-{
-    var en = ctx.Request.Headers.AcceptLanguage.ToString().StartsWith("en", StringComparison.OrdinalIgnoreCase);
-    var title = status switch
-    {
-        400 => en ? "Check the supplied fields." : "تحقق من البيانات المدخلة.",
-        401 => en ? "Sign in again." : "سجل الدخول مرة أخرى.",
-        403 => en ? "Access denied." : "غير مسموح بالدخول.",
-        404 => en ? "Not found." : "غير موجود.",
-        409 => en ? "Conflicting change." : "تعارض في التغييرات.",
-        _ => en ? "Request failed." : "تعذر تنفيذ الطلب."
-    };
-    return Results.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?>
-    {
-        ["code"] = code,
-        ["traceId"] = Activity.Current?.TraceId.ToString() ?? ctx.TraceIdentifier,
-        ["errors"] = fields?.Distinct().ToDictionary(x => x, _ => new[] { title })
-    }).ExecuteAsync(ctx);
-}
-
 public partial class Program;
-
-
-
-
-

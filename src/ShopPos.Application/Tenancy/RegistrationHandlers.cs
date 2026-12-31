@@ -68,8 +68,9 @@ public sealed class DeleteTenantValidator : AbstractValidator<DeleteTenant>
     public DeleteTenantValidator() => RuleFor(x => x.ConfirmSlug).NotEmpty().MaximumLength(200);
 }
 public record TypeChange(string Policy, Guid? Id, string? NameAr, string? NameEn, string? Status) : IRequest<Guid>, ICommand;
-public record ListRequest(string Policy, int Page = 1, int PageSize = 50, Guid? Id = null) : IRequest<object>, IOperation
+public record ListRequest(string Policy, int Page = 1, int PageSize = 50, Guid? Id = null, GridQuery? Criteria = null, bool RoleOptions = false) : IRequest<object>, IOperation
 {
+    public GridQuery Grid { get; } = Criteria ?? new();
     public Paged<T> Slice<T>(IQueryable<T> source)
     {
         if (Page is < 1 or > 1000000 || PageSize is < 1 or > 200) throw new ApiError(400, "page");

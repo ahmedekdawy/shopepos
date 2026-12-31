@@ -12,7 +12,7 @@ public class SupportAccess(ShopPosDbContext db, RequestContext current) : ISuppo
     public object List(ListRequest request)
     {
         if (!current.IsPlatform || !current.Allows("support.manage")) throw new ApiError(403, "forbidden");
-        return request.Slice(db.Set<SupportTicket>().IgnoreQueryFilters().OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)
+        return request.Slice(request.Grid.Tickets(db.Set<SupportTicket>().IgnoreQueryFilters())
             .Select(x => new { x.Id, x.TenantId, x.Subject, x.Status, x.CreatedAt }));
     }
     public object Contacts(bool en)

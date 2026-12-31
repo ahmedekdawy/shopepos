@@ -8,7 +8,7 @@ public record GrantInput(string Code, string Scope, decimal? LimitValue, bool Un
     public bool Valid => Scope is "all" or "own" && (Code == "sales.discount" ?
         (Uncapped ? LimitValue == null : LimitValue is >= 0 and <= 100) : !Uncapped && LimitValue == null);
 }
-public record RoleChange(Guid? Id, Names? Names, GrantInput[]? Grants) : IRequest<Guid>, IAudited
+public record RoleChange(Guid? Id, Names? Names, GrantInput[]? Grants, GrantInput[]? ExpectedGrants = null) : IRequest<Guid>, IAudited
 {
     public string Policy => Grants == null ? "roles.manage" : "permissions.assign";
     public Change Change { get; set; } = null!;
@@ -39,6 +39,15 @@ public sealed class RoleHandlers(IStore db, RequestContext current, IAdminMutati
             if (r.Grants.Select(x => x.Code).Distinct().Count() != r.Grants.Length ||
                 r.Grants.Any(x => !x.Valid || !catalog.ContainsKey(x.Code))) throw new ApiError(400, "grants");
             var old = db.Query<RolePermission>().Where(x => x.RoleId == role.Id).ToArray();
+            if (r.ExpectedGrants is { } baseline)
+            {
+                var original = old.ToDictionary(x => x.PermissionId);
+                if (baseline.Length != old.Length || baseline.Select(x => x.Code).Distinct().Count() != baseline.Length ||
+                    baseline.Any(g => !g.Valid || !catalog.TryGetValue(g.Code, out var permission) ||
+                        !original.TryGetValue(permission.Id, out var assignment) ||
+                        assignment.Scope != g.Scope || assignment.LimitValue != g.LimitValue))
+                    throw new ApiError(409, "stale_grants");
+            }
             r.Change = new("grants.replace", "role", role.Id, old.Select(x => new { x.PermissionId, x.Scope, x.LimitValue }).ToArray(), r.Grants);
             foreach (var g in old) db.RemoveRow(g);
             await db.SaveChangesAsync(ct);

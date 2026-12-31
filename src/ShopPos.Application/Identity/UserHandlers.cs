@@ -81,25 +81,68 @@ public sealed class Lists(IStore db, ITenancy tenancy) : IRequestHandler<ListReq
 {
     public Task<object> Handle(ListRequest q, CancellationToken ct)
     {
+        var g = q.Grid;
+        var term = g.Term;
         object result = q.Policy switch
         {
             "entry.store_types" => q.Slice(db.Query<StoreType>().Where(x => x.Status == "approved").OrderBy(x => x.Id)
                 .Select(x => new { x.Id, x.NameAr, x.NameEn })),
-            "store_types.manage" => q.Slice(db.Query<StoreType>().OrderBy(x => x.Id).Select(x => new { x.Id, x.NameAr, x.NameEn, x.Status, x.ProposedByTenantId })),
+            "store_types.manage" => StoreTypes(q),
             "tenants.manage" => tenancy.Tenants(q),
-            "roles.view" when q.Id == null => q.Slice(db.Query<Permission>().Where(x => x.Audience == "shop").OrderBy(x => x.Code)
+            "roles.view" when q.Id == null => q.Slice(db.Query<Permission>().Where(x => x.Audience == "shop" && (term == "" || x.Code.ToLower().Contains(term) || x.NameAr!.Contains(term) || x.NameEn!.ToLower().Contains(term))).OrderBy(x => x.Code)
                 .Select(x => new { x.Id, x.Code, x.NameAr, x.NameEn, x.Module, x.IsSensitive })),
             "roles.view" => Roles(q),
-            "pages.manage" => q.Slice(db.Query<Page>().OrderBy(x => x.SortOrder).ThenBy(x => x.Route)
-                .Select(x => new PageDto(x.Id, x.ParentId, x.Route, x.TitleAr, x.TitleEn, x.Icon, x.SortOrder, x.RequiredPermissionId, x.IsActive))),
+            "pages.manage" => Pages(q),
+            "users.view" when q.RoleOptions => Roles(q),
             "users.view" => Users(q),
             _ => throw new ApiError(403, "unmapped")
         };
         return Task.FromResult(result);
     }
+    private object StoreTypes(ListRequest q)
+    {
+        var g = q.Grid;
+        var term = g.Term;
+        var rows = db.Query<StoreType>();
+        if (term != "") rows = rows.Where(x => x.NameAr!.Contains(term) || x.NameEn!.ToLower().Contains(term));
+        if (g.Status != null) rows = rows.Where(x => x.Status == g.Status);
+        var ordered = g.Sort == null ? rows.OrderBy(x => x.Id)
+            : g.Order(rows, "name", x => g.English ? x.NameEn ?? x.NameAr : x.NameAr ?? x.NameEn, x => x.Id);
+        return q.Slice(ordered.Select(x => new { x.Id, x.NameAr, x.NameEn, x.Status, x.ProposedByTenantId }));
+    }
+
+    private object Pages(ListRequest q)
+    {
+        var g = q.Grid;
+        var term = g.Term;
+        var rows = db.Query<Page>();
+        if (term != "") rows = rows.Where(x => x.Route.ToLower().Contains(term) || x.TitleAr.Contains(term) || x.TitleEn.ToLower().Contains(term));
+        if (g.ParentId != null) rows = rows.Where(x => x.ParentId == g.ParentId);
+        var ordered = g.Sort == null ? rows.OrderBy(x => x.SortOrder).ThenBy(x => x.Route)
+            : g.Order(rows, "title", x => g.English ? x.TitleEn : x.TitleAr, x => x.Id);
+        var page = q.Slice(ordered.Select(x => new PageDto(x.Id, x.ParentId, x.Route, x.TitleAr, x.TitleEn, x.Icon, x.SortOrder, x.RequiredPermissionId, x.IsActive)));
+        var ids = page.Items.Select(x => x.ParentId).ToArray();
+        var labels = db.Query<Page>().Where(p => ids.Contains(p.Id)).ToDictionary(p => p.Id, p => new { p.TitleAr, p.TitleEn });
+        return new { page.Page, page.PageSize, page.Total, items = page.Items.Select(p => new {
+            p.Id, p.Route, p.TitleAr, p.TitleEn, p.ParentId, p.Icon, p.SortOrder, p.RequiredPermissionId, p.IsActive,
+            parent = p.ParentId.HasValue ? labels.GetValueOrDefault(p.ParentId.Value) : null }) };
+    }
+
     private object Roles(ListRequest q)
     {
-        var roles = q.Slice(db.Query<Role>().OrderBy(x => x.Id).Select(x => new { x.Id, x.NameAr, x.NameEn, x.SystemKey }));
+        var g = q.Grid;
+        var term = g.Term;
+        var source = db.Query<Role>();
+        if (term != "") source = source.Where(x => x.NameAr!.Contains(term) || x.NameEn!.ToLower().Contains(term));
+        if (!q.RoleOptions && g.PermissionId != null)
+        {
+            var assigned = db.Query<RolePermission>().Where(p => p.PermissionId == g.PermissionId).Select(p => p.RoleId);
+            source = source.Where(x => assigned.Contains(x.Id));
+        }
+        var ordered = g.Sort == null ? source.OrderBy(x => x.Id)
+            : g.Order(source, "name", x => g.English ? x.NameEn ?? x.NameAr : x.NameAr ?? x.NameEn, x => x.Id);
+        if (q.RoleOptions) return q.Slice(ordered.Select(x => new { x.Id, x.NameAr, x.NameEn }));
+        var roles = q.Slice(ordered.Select(x => new { x.Id, x.NameAr, x.NameEn, x.SystemKey }));
         var ids = roles.Items.Select(x => x.Id).ToArray();
         var grants = (from rp in db.Query<RolePermission>()
                       join p in db.Query<Permission>() on rp.PermissionId equals p.Id
@@ -109,9 +152,27 @@ public sealed class Lists(IStore db, ITenancy tenancy) : IRequestHandler<ListReq
     }
     private object Users(ListRequest q)
     {
-        var query = db.Query<AppUser>().OrderBy(x => x.UserName)
+        var g = q.Grid;
+        var term = g.Term;
+        var source = db.Query<AppUser>();
+        if (term != "") source = source.Where(x => x.UserName.ToLower().Contains(term) || x.FullName!.ToLower().Contains(term));
+        if (g.IsActive != null) source = source.Where(x => x.IsActive == g.IsActive);
+        if (g.RoleId != null)
+        {
+            var members = db.Query<UserRole>().Where(r => r.RoleId == g.RoleId).Select(r => r.UserId);
+            source = source.Where(x => members.Contains(x.Id));
+        }
+        var query = g.Order(source, "userName", x => x.UserName, x => x.Id)
             .Select(x => new { x.Id, x.UserName, x.FullName, x.Language, x.Email, x.Phone, x.IsActive });
-        if (q.Id == null) return q.Slice(query);
+        if (q.Id == null)
+        {
+            var page = q.Slice(query);
+            var ids = page.Items.Select(x => x.Id).ToArray();
+            var memberships = (from m in db.Query<UserRole>() join role in db.Query<Role>() on m.RoleId equals role.Id
+                where ids.Contains(m.UserId) select new { m.UserId, role.Id, role.NameAr, role.NameEn }).ToLookup(x => x.UserId);
+            return new { page.Total, page.Page, page.PageSize, items = page.Items.Select(x => new {
+                x.Id, x.UserName, x.FullName, x.Language, x.Email, x.Phone, x.IsActive, roles = memberships[x.Id] }) };
+        }
         var user = query.SingleOrDefault(x => x.Id == q.Id) ?? throw new ApiError(404, "missing");
         var roleIds = db.Query<UserRole>().Where(x => x.UserId == q.Id).Select(x => x.RoleId).ToArray();
         var roles = db.Query<Role>().Select(x => new { x.Id, x.NameAr, x.NameEn }).ToArray();

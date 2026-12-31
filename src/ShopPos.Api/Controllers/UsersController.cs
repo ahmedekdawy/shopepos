@@ -4,7 +4,9 @@ namespace ShopPos.Api;
 public class UsersController(ISender sender) : ControllerBase
 {
     [HttpGet]
-    public Task<object> List(int page = 1, int pageSize = 50) => sender.Send(new ListRequest("users.view", page, pageSize));
+    public Task<object> List([FromQuery] GridQuery filters, int page = 1, int pageSize = 50) => sender.Send(new ListRequest("users.view", page, pageSize, Criteria: filters.Language(Request.Headers.AcceptLanguage.ToString())));
+    [HttpGet("role-options")]
+    public Task<object> Options([FromQuery] GridQuery filters, int page = 1, int pageSize = 50) => sender.Send(new ListRequest("users.view", page, pageSize, Criteria: filters.Language(Request.Headers.AcceptLanguage.ToString()), RoleOptions: true));
     [HttpGet("{id:guid}")]
     public Task<object> Read(Guid id) => sender.Send(new ListRequest("users.view", Id: id));
     [HttpPost]

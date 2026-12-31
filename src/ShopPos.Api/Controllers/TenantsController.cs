@@ -17,7 +17,7 @@ public class TenantsController(ISender sender) : ControllerBase
     [AllowAnonymous, HttpPost("registrations/status")]
     public async Task<IActionResult> Status(Login input) => await sender.Send(new StatusCheck(input.UserName, input.Password)) is { } result ? Ok(result) : Unauthorized();
     [HttpGet("platform/tenants")]
-    public Task<object> Tenants(int page = 1, int pageSize = 50) => sender.Send(new ListRequest("tenants.manage", page, pageSize));
+    public Task<object> Tenants([FromQuery] GridQuery filters, int page = 1, int pageSize = 50) => sender.Send(new ListRequest("tenants.manage", page, pageSize, Criteria: filters.Language(Request.Headers.AcceptLanguage.ToString())));
     [HttpPost("platform/tenants/{id:guid}/delete")]
     public async Task<IActionResult> Delete(Guid id, DeleteTenantInput input)
     {
@@ -25,7 +25,7 @@ public class TenantsController(ISender sender) : ControllerBase
         return NoContent();
     }
     [HttpGet("platform/store-types")]
-    public Task<object> AllTypes(int page = 1, int pageSize = 50) => sender.Send(new ListRequest("store_types.manage", page, pageSize));
+    public Task<object> AllTypes([FromQuery] GridQuery filters, int page = 1, int pageSize = 50) => sender.Send(new ListRequest("store_types.manage", page, pageSize, Criteria: filters.Language(Request.Headers.AcceptLanguage.ToString())));
     [HttpPost("platform/store-types")]
     public async Task<IActionResult> Create(Names input) => StatusCode(201, new { id = await sender.Send(new TypeChange("store_types.manage", null, input.NameAr, input.NameEn, null)) });
     [HttpPost("store-types/proposals")]
