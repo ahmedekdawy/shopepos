@@ -1,6 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Screen, Named, text } from '../../shared/screen';
+import { GridComponent } from '../../shared/grid/grid.component';
+import { Column, Criterion } from '../../shared/grid-view';
+
+import { Component } from '@angular/core';
+import { Screen } from '../../shared/screen';
 import { JsonPipe } from '@angular/common';
 interface Event {
   id: string;
@@ -11,29 +13,24 @@ interface Event {
   newValues: unknown;
 }
 @Component({
-  imports: [ReactiveFormsModule, JsonPipe],
+  imports: [GridComponent, JsonPipe],
   templateUrl: './audit.component.html',
   styleUrl: './audit.component.scss',
 })
 export class AuditComponent extends Screen {
-  filters = new FormGroup({ action: text(), actor: text(), from: text(), to: text() });
-  events = signal<Event[]>([]);
-  page = signal(1);
-  total = signal(0);
-  constructor() {
-    super();
-    void this.search();
-  }
-  search(page = 1) {
-    return this.run(async () => {
-      const params = new URLSearchParams({ page: String(page), pageSize: '20' });
-      for (const [key, val] of Object.entries(this.filters.getRawValue()))
-        if (val) params.set(key, ['from', 'to'].includes(key) ? new Date(val).toISOString() : val);
-      this.events.set([]);
-      const data = await this.send<{ items: Event[]; total: number }>('GET', 'audit?' + params);
-      this.page.set(page);
-      this.total.set(data.total);
-      this.events.set(data.items);
-    });
-  }
+  fields: Criterion[] = [
+    { key: 'action', ar: 'الإجراء المطابق', en: 'Exact action' },
+    { key: 'from', ar: 'من', en: 'From', date: true },
+    { key: 'to', ar: 'حتى', en: 'Until', date: true },
+    { key: 'actor', ar: 'معرف المستخدم', en: 'Actor ID', advanced: true },
+  ];
+  columns: Column<Event>[] = [
+    {
+      ar: 'الوقت',
+      en: 'Time',
+      value: (r) => new Date(r.createdAt).toLocaleString(this.t('ar-EG', 'en-GB')),
+    },
+    { ar: 'المستخدم', en: 'Actor', value: (r) => r.actorId },
+    { ar: 'الإجراء', en: 'Action', value: (r) => r.action },
+  ];
 }

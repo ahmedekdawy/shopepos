@@ -1,0 +1,16 @@
+<nav [attr.aria-label]="lang.label('مسار التنقل', 'Breadcrumb')">
+  @if (path()[0]?.route !== '/') {
+    <a routerLink="/">{{ lang.label('الرئيسية', 'Home') }}</a>
+  }
+  @for (item of path(); track item.route) {
+    @if (item.route !== '/') {
+      <span aria-hidden="true">/</span>
+    }
+    @let title = lang.label(item.titleAr, item.titleEn);
+    @if (!$last && !item.children.length) {
+      <a replaceUrl [routerLink]="item.route">{{ title }}</a>
+    } @else {
+      <span [attr.aria-current]="$last ? 'page' : null">{{ title }}</span>
+    }
+  }
+</nav>

@@ -1,0 +1,10 @@
+form {
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  align-items: end;
+  gap: 18px;
+}
+button {
+  grid-column: 1/-1;
+  justify-self: start;
+  min-width: 130px;
+}

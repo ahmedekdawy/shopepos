@@ -1,31 +1,70 @@
-
-    @if (!online()) {
-      <p role="alert">
-        {{ t('أنت غير متصل. أعد الاتصال لتسجيل الدخول.', 'Offline. Reconnect to sign in.') }}
-      </p>
-    } @else {
+@if (!online()) {
+  <p class="card" role="alert">
+    {{ t('أنت غير متصل. أعد الاتصال لتسجيل الدخول.', 'Offline. Reconnect to sign in.') }}
+  </p>
+} @else {
+  <div [class.layout]="session.profile()" [class.compact]="compact()">
+    @if (session.profile()) {
+      <aside>
+        <div class="rail-head">
+          @if (!compact()) {
+            <strong>{{ t('مساحة العمل', 'Workspace') }}</strong>
+          }
+          <button
+            [attr.aria-expanded]="!compact()"
+            [attr.aria-label]="t('القائمة', 'Menu')"
+            (click)="compact.set(!compact())"
+          >
+            ☰
+          </button>
+        </div>
+        <nav><shop-menu [items]="menu()" [compact]="compact()" /></nav>
+      </aside>
+      @if (mobile()) {
+        <shop-drawer [title]="t('القائمة', 'Menu')" [start]="true" (dismiss)="mobile.set(false)"
+          ><nav (click)="mobile.set(false)"><shop-menu [items]="menu()" /></nav
+        ></shop-drawer>
+      }
+    }
+    <section>
+      @if (session.profile()) {
+        <div class="toolbar">
+          <button
+            class="mobile secondary"
+            [attr.aria-label]="t('القائمة', 'Menu')"
+            (click)="mobile.set(true)"
+          >
+            ☰
+          </button>
+          <shop-breadcrumbs [path]="path()" />
+          <div class="actions">
+            <button class="secondary" (click)="tour.set(!tour())">
+              {{ t('جولة سريعة', 'Quick tour') }}</button><button
+              class="secondary"
+              (click)="session.logout()"
+            >
+              {{ t('خروج', 'Sign out') }}
+            </button>
+          </div>
+        </div>
+        @if (tour()) {
+          <p class="card">
+            {{
+              t(
+                'Alt+L للغة، Alt+H للرئيسية، F1 للمساعدة',
+                'Alt+L for language, Alt+H for Home, F1 for help'
+              )
+            }}
+          </p>
+        }
+      }
       @if (install.available()) {
         <button (click)="install.install()">{{ t('تثبيت التطبيق', 'Install app') }}</button>
       }
       @if (install.update()) {
         <button (click)="install.reload()">{{ t('تحديث التطبيق', 'Update app') }}</button>
       }
-      @if (session.profile()) {
-        <nav>
-          <button (click)="tour.set(!tour())">{{ t('جولة سريعة', 'Quick tour') }}</button>
-          <button (click)="session.logout()">{{ t('خروج', 'Sign out') }}</button>
-        </nav>
-        @if (tour()) {
-          <aside>
-            {{
-              t(
-                'اختر صفحة من القائمة حسب صلاحياتك. استخدم Alt+L لتغيير اللغة وAlt+H للرئيسية وF1 للمساعدة.',
-                'Choose an authorized page. Use Alt+L for language, Alt+H for home and F1 for help.'
-              )
-            }}
-          </aside>
-        }
-      }
-      <router-outlet />
-    }
-  
+      <div id="page-title" tabindex="-1"><router-outlet /></div>
+    </section>
+  </div>
+}

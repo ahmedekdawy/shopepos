@@ -1,22 +1,88 @@
-<section class="card">
-    <h2>
-      {{ 'welcome' | translate }}، {{ session.profile()?.fullName || session.profile()?.userName }}
-    </h2>
-    @if (session.denied()) {
-      <div role="alert">{{ 'denied' | translate }}</div>
-    }
-    @if (session.allows('tenants.manage')) {
-      <a routerLink="/platform/tenants">{{ 'shops' | translate }}</a>
-    }
-    @if (session.allows('store_types.manage')) {
-      <a routerLink="/platform/store-types">{{ 'types' | translate }}</a>
-    }
-    @if (session.allows('support.manage')) {
-      <a routerLink="/platform/tickets">{{ 'tickets' | translate }}</a>
-    }
-    <a routerLink="/support">{{ 'help' | translate }}</a>
-    @if (session.allows('uploads.manage')) {
-      <shop-uploads />
-    }
-    <nav><shop-menu [items]="session.menu()" /></nav>
+@if (session.profile(); as p) {
+  @if (session.denied()) {
+    <p role="alert">{{ t('غير مسموح بالدخول', 'Access denied') }}</p>
+  }
+  <section class="banner">
+    <span>{{
+      p.shop ? locale.label(p.shop.nameAr, p.shop.nameEn) : t('منصة الإدارة', 'Administration')
+    }}</span>
+    <h2>{{ t('مرحبًا،', 'Welcome,') }} {{ p.fullName || p.userName }}</h2>
+    <p>
+      {{
+        t(
+          'اختر من الاختصارات للبدء أو افتح القائمة لعرض كل الصفحات.',
+          'Use a shortcut to get started or open the menu for all pages.'
+        )
+      }}
+    </p>
   </section>
+  <div class="tiles">
+    @for (section of dashboard.sections(); track section.id) {
+      <article class="card" [attr.aria-busy]="section.state === 'pending'">
+        @if (!section.summary) {
+          <h3>{{ sectionTitle(section.id) }}</h3>
+        }
+        @if (section.summary; as summary) {
+          <span>{{ summary.label }}</span><strong>{{ summary.value }}</strong>
+          <p>{{ summary.description }}</p>
+          @if (summary.points?.length) {
+            <details>
+              <summary>{{ t('عرض القيم', 'View values') }}</summary>
+              @for (point of summary.points; track $index) {
+                <div class="actions">
+                  <span>{{ point.label }}</span><bdi>{{ point.formatted ?? point.value }}</bdi>
+                </div>
+              }
+            </details>
+            <div class="chart" aria-hidden="true">
+              @for (point of heights(summary.points || []); track $index) {
+                <i
+                  [style.height.%]="point.height"
+                  [title]="point.label + ' · ' + (point.formatted ?? point.value)"
+                ></i>
+              }
+            </div>
+          }
+          @for (entry of summary.entries; track $index) {
+            <div class="actions">
+              <span>{{ entry.label }}</span><bdi>{{ entry.value }}</bdi>
+            </div>
+          }
+        } @else if (section.state === 'failed') {
+          <p role="alert">{{ t('تعذر تحميل هذا القسم', 'Could not load this section') }}</p>
+          <button (click)="section.retry()">{{ t('إعادة المحاولة', 'Retry') }}</button>
+        } @else {
+          <p>
+            {{
+              section.state === 'pending'
+                ? t('جارٍ التحميل', 'Loading')
+                : t('لا توجد بيانات', 'No data')
+            }}
+          </p>
+        }
+      </article>
+    }
+  </div>
+  <h3>{{ t('وصول سريع', 'Quick access') }}</h3>
+  <div class="tiles">
+    @for (item of shortcuts(); track item.route) {
+      <a [routerLink]="item.route"
+        ><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons[item.route] || icons['/pages']" /></svg
+        >{{ locale.label(item.titleAr, item.titleEn) }}<span aria-hidden="true">↗</span></a
+      >
+    } @empty {
+      <p>
+        {{
+          t(
+            'تواصل مع مسؤول النظام لطلب صلاحية الوصول.',
+            'Contact your administrator to request access.'
+          )
+        }}
+      </p>
+    }
+  </div>
+  @if (session.allows('uploads.manage')) {
+    <section class="card"><shop-uploads /></section>
+  }
+}

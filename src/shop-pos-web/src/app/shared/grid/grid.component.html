@@ -1,0 +1,96 @@
+<shop-grid-filters
+  [allowBarcode]="path() === 'items'"
+  [fields]="fields()"
+  [filters]="view().filters"
+  (apply)="update({ filters: $event })"
+/>
+@if (error()) {
+  <div role="alert">
+    {{ lang.label('تعذر جلب النتائج', 'Unable to retrieve results') }}
+    <button (click)="refresh()">{{ lang.label('إعادة المحاولة', 'Retry') }}</button>
+  </div>
+}
+@if (loading()) {
+  <p role="status">{{ lang.label('جارٍ البحث…', 'Searching…') }}</p>
+}
+@if (result(); as data) {
+  <table [attr.aria-busy]="loading()">
+    <thead>
+      <tr>
+        @for (c of columns(); track $index) {
+          <th
+            scope="col"
+            [attr.aria-sort]="
+              $index === sortIndex() ? (view().desc ? 'descending' : 'ascending') : null
+            "
+          >
+            @if ($index === sortIndex()) {
+              <button (click)="update({ desc: !view().desc })">
+                {{ lang.label(c.ar, c.en) }} {{ view().desc ? '↓' : '↑' }}
+              </button>
+            } @else {
+              {{ lang.label(c.ar, c.en) }}
+            }
+          </th>
+        }
+        <th>{{ lang.label('الإجراءات', 'Actions') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of data.items; track row.id) {
+        <tr>
+          @for (c of columns(); track $index) {
+            <td
+              [class.extra]="$index > 0 && secondary() !== row.id"
+              [attr.data-title]="lang.label(c.ar, c.en)"
+            >
+              <bdi [class.badge]="c.badge">{{ c.value(row) || '—' }}</bdi>
+            </td>
+          }
+          <td>
+            <button
+              class="secondary more"
+              [attr.aria-expanded]="secondary() === row.id"
+              (click)="secondary.set(secondary() === row.id ? '' : row.id)"
+            >
+              {{ lang.label('تفاصيل الصف', 'Row details') }}
+            </button>
+            <button
+              class="secondary"
+              [attr.data-row]="row.id"
+              [attr.aria-label]="lang.label('فتح', 'Open') + ' ' + columns()[0].value(row)"
+              [disabled]="loading()"
+              (click)="detail() ? expanded.set(expanded() === row.id ? '' : row.id) : select(row)"
+            >
+              {{ expanded() === row.id ? lang.label('طي', 'Collapse') : lang.label('فتح', 'Open') }}
+            </button>
+          </td>
+        </tr>
+        @if (expanded() === row.id) {
+          <tr>
+            <td [attr.colspan]="columns().length + 1">
+              <ng-container *ngTemplateOutlet="detail() || null; context: { $implicit: row }" />
+            </td>
+          </tr>
+        }
+      } @empty {
+        <tr>
+          <td [attr.colspan]="columns().length + 1">
+            {{
+              hasFilters()
+                ? lang.label('لا توجد نتائج مطابقة', 'No matching records')
+                : lang.label('لا توجد سجلات بعد', 'No records yet')
+            }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <shop-pager
+    [total]="data.total"
+    [size]="data.pageSize"
+    [page]="data.page"
+    (jump)="update({ page: $event })"
+    (resize)="update({ size: $event })"
+  />
+}

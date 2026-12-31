@@ -1,0 +1,28 @@
+<span role="status"
+  >{{ total() ? (page() - 1) * size() + 1 : 0 }}–{{ end() }} {{ lang.label('من', 'of') }}
+  {{ total() }}</span
+>
+<label class="inline"
+  >{{ lang.label('الصفوف', 'Rows')
+  }}<select [value]="size()" (change)="resize.emit(+$any($event.target).value)">
+    @for (n of [20, 50, 100]; track n) {
+      <option [value]="n">{{ n }}</option>
+    }
+  </select></label
+>
+@if (pages()) {
+  <button type="button" [disabled]="page() <= 1" (click)="go(page() - 1)">
+    {{ lang.label('السابق', 'Previous') }}</button><label class="inline"
+    >{{ lang.label('صفحة', 'Page') }}
+    <input
+      type="number"
+      min="1"
+      [max]="pages()"
+      [value]="page()"
+      (change)="go(+$any($event.target).value); $any($event.target).value = page()"
+    />
+    / {{ pages() }}</label
+  ><button type="button" [disabled]="page() >= pages()" (click)="go(page() + 1)">
+    {{ lang.label('التالي', 'Next') }}
+  </button>
+}

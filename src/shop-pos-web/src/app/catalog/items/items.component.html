@@ -1,0 +1,13 @@
+<section class="card">
+  <h2>{{ t('الأصناف', 'Items') }}</h2>
+  <shop-grid path="items" sort="name" [columns]="columns" [fields]="fields" (open)="open($event)" />
+  @if (busy()) {
+    <p role="status">{{ t('جارٍ تحميل الصنف…', 'Loading item…') }}</p>
+  }
+  @if (item(); as row) {
+    <shop-drawer [title]="label(row)" [parent]="t('الأصناف', 'Items')" (dismiss)="close()">
+      <shop-item-form [row]="row" (saved)="close(true)" />
+    </shop-drawer>
+  }
+  <div role="alert">{{ notice() }}</div>
+</section>

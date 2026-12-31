@@ -15,14 +15,20 @@ async function setup() {
     nameEn: 'My Shop',
     status: 'active',
   };
-  const request = vi.fn((method: string, path: string) =>
-    of(method === 'GET' ? { items: [tenant], total: 1 } : undefined),
-  );
+  let deleted = false;
+  const request = vi.fn((method: string, path: string) => {
+    if (method === 'POST' && path.endsWith('/delete')) deleted = true;
+    return of(
+      method === 'GET'
+        ? { items: deleted ? [] : [tenant], total: deleted ? 0 : 1, page: 1, pageSize: 20 }
+        : undefined,
+    );
+  });
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       provideTranslateService(),
-      { provide: Session, useValue: {} },
+      { provide: Session, useValue: { profile: () => ({ language: 'en' }), generation: () => 0 } },
       { provide: Api, useValue: { request } },
       { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
     ],
@@ -39,12 +45,14 @@ function button(root: HTMLElement, text: string) {
 
 it('deletes a tenant only after typing its slug', async () => {
   const { fixture, request, root, tenant } = await setup();
+  button(root, 'Open').click();
+  fixture.detectChanges();
   button(root, 'Delete shop').click();
   fixture.detectChanges();
   expect(root.textContent).toContain('permanently deleted');
   const confirm = button(root, 'Delete permanently');
   expect(confirm.disabled).toBe(true);
-  const input = root.querySelector('input')!;
+  const input = root.querySelector<HTMLInputElement>('dialog input')!;
   input.value = 'wrong';
   input.dispatchEvent(new Event('input'));
   fixture.detectChanges();

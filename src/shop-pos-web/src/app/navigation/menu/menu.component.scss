@@ -1,1 +1,44 @@
-ul{display:flex;gap:1rem;flex-wrap:wrap;list-style:none;padding:0} a{color:#14544c}
+ul {
+  list-style: none;
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  margin: 0;
+}
+a {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 46px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  color: #d4dff5;
+  text-decoration: none;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+svg {
+  width: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+a:hover {
+  background: #21385a;
+}
+a.active {
+  background: #245ede;
+  color: white;
+  font-weight: 700;
+  border-inline-start: 4px solid #9ad6ff;
+  padding-inline-start: 10px;
+}
+strong {
+  display: block;
+  color: #9eb3d4;
+  font-size: 0.8rem;
+  margin: 16px 12px 6px;
+}

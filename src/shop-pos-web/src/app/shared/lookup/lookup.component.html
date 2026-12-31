@@ -1,0 +1,57 @@
+<div class="picker">
+  <label
+    >{{ label()
+    }}<select [formControl]="field" (change)="choose()">
+      <option value="">—</option>
+      @if (value() && selected()?.id !== value()) {
+        <option [value]="value()">{{ value() }}</option>
+      }
+      @if (selected(); as current) {
+        @if (value() === current.id) {
+          <option [value]="current.id">{{ title(current) }}</option>
+        }
+      }
+      @for (row of data()?.items; track row.id) {
+        @if (row.id !== exclude() && row.id !== value()) {
+          <option [value]="row.id">{{ title(row) }}</option>
+        }
+      }
+    </select></label
+  >
+  @if (failure()) {
+    <button type="button" (click)="retry.set(retry() + 1)">
+      {{ lang.label('إعادة المحاولة', 'Retry') }}
+    </button>
+  }
+  @if ((data()?.total || 0) > 20 || term()) {
+    <button
+      type="button"
+      class="more"
+      [attr.aria-expanded]="more()"
+      [attr.aria-label]="lang.label('بحث في الخيارات', 'Find more options')"
+      (click)="more.set(!more())"
+    >
+      ⋯
+    </button>
+    @if (more()) {
+      <div class="actions">
+        <input
+          type="search"
+          [value]="term()"
+          [placeholder]="lang.label('بحث في الخيارات', 'Find options')"
+          [attr.aria-label]="label()"
+          (input)="page.set(1); term.set($any($event.target).value)"
+        /><button type="button" [disabled]="page() === 1" (click)="page.set(page() - 1)">
+          {{ lang.label('السابق', 'Previous') }}</button
+        >{{ page()
+        }}<button
+          type="button"
+          [disabled]="page() * 20 >= (data()?.total || 0)"
+          (click)="page.set(page() + 1)"
+        >
+          {{ lang.label('التالي', 'Next') }}
+        </button>
+      </div>
+    }
+  }
+</div>

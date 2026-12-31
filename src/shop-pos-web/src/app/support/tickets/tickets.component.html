@@ -1,5 +1,20 @@
- <section class="card">
+<section class="card">
+  <div class="actions">
     <h2>{{ t('الدعم الفني', 'Support') }}</h2>
+    @if (!platform && session.allows('support.create')) {
+      <button (click)="creating.set(true)">{{ t('تذكرة جديدة', 'New ticket') }}</button>
+    }
+    @if (help(); as info) {
+      <button
+        class="secondary"
+        (click)="showHelp.set(!showHelp())"
+        [attr.aria-expanded]="showHelp()"
+      >
+        {{ t('مساعدة', 'Help') }}
+      </button>
+    }
+  </div>
+  @if (showHelp()) {
     @if (help(); as info) {
       <p>{{ info.help }}</p>
       @if (info.phone) {
@@ -12,23 +27,34 @@
         <a [href]="'mailto:' + info.email">{{ info.email }}</a>
       }
     }
-    @if (!platform && session.allows('support.create')) {
-      <form [formGroup]="ticket" (ngSubmit)="create()">
-        <label>{{ t('الموضوع', 'Subject') }}<input formControlName="subject" required /></label>
-        <label
-          >{{ t('التفاصيل', 'Description')
-          }}<textarea formControlName="description" required></textarea>
-        </label>
-        <shop-uploads #uploader purpose="ticket" (stored)="attachment = $event" />
-        <button [disabled]="busy() || uploader.busy() || ticket.invalid">
-          {{ t('إرسال التذكرة', 'Submit ticket') }}
-        </button>
-      </form>
+  }
+  @if (!platform && session.allows('support.create')) {
+    @if (creating()) {
+      <shop-drawer [title]="t('تذكرة جديدة', 'New ticket')" (dismiss)="close()"
+        ><form [formGroup]="ticket" (ngSubmit)="create()">
+          <label>{{ t('الموضوع', 'Subject') }}<input formControlName="subject" required /></label>
+          <label
+            >{{ t('التفاصيل', 'Description')
+            }}<textarea formControlName="description" required></textarea>
+          </label>
+          <shop-uploads #uploader purpose="ticket" (stored)="attachment = $event" />
+          <button [disabled]="busy() || uploader.busy() || ticket.invalid">
+            {{ t('إرسال التذكرة', 'Submit ticket') }}
+          </button>
+        </form>
+        <div role="alert">{{ notice() }}</div></shop-drawer
+      >
     }
-    @for (row of rows(); track row.id) {
-      <button (click)="view(row.id)">{{ row.subject }} · {{ status(row.status) }}</button>
-    }
-    @if (detail(); as item) {
+  }
+  <shop-grid
+    [path]="path"
+    sort="subject"
+    [columns]="columns"
+    [fields]="fields"
+    (open)="view($event.id)"
+  />
+  @if (detail(); as item) {
+    <shop-drawer [title]="item.subject" (dismiss)="close()">
       <article>
         <h3>{{ item.subject }}</h3>
         <p>{{ item.description }}</p>
@@ -46,6 +72,8 @@
           <button (click)="answer(item.id, true)">{{ t('إغلاق', 'Close') }}</button>
         }
       </article>
-    }
-    <div role="alert">{{ notice() }}</div>
-  </section>
+      <div role="alert">{{ notice() }}</div></shop-drawer
+    >
+  }
+  <div role="alert">{{ notice() }}</div>
+</section>

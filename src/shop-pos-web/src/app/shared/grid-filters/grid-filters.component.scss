@@ -1,0 +1,32 @@
+.bar,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.bar label,
+.bar shop-lookup {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.bar label:first-child {
+  flex: 2 1 180px;
+}
+.stack {
+  display: grid;
+  gap: 18px;
+}
+.chips {
+  margin-top: 12px;
+}
+.chips button {
+  color: #1747a0;
+  background: var(--soft);
+  border-radius: 22px;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.bar button {
+  min-height: 44px;
+}

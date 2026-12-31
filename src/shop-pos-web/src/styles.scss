@@ -1,86 +1,195 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --navy: #10203c;
+  --blue: #1756cc;
+  --ink: #132746;
+  --muted: #536580;
+  --line: #dce4ef;
+  --soft: #eff5ff;
+  --shadow: 0 4px 18px #18396909;
+  --rail: 260px;
+}
 body {
   margin: 0;
-  background: #f6f8f7;
-  color: #153531;
+  background: #f4f7fc;
+  color: var(--ink);
   font:
-    1rem/1.6 system-ui,
+    15px/1.55 'Segoe UI',
+    Tahoma,
+    Arial,
     sans-serif;
 }
 :focus-visible {
-  outline: 3px solid #ed9733;
-  outline-offset: 3px;
+  outline: 3px solid #4285ff;
+  outline-offset: 2px;
 }
-.card {
-  margin: clamp(1rem, 8vh, 6rem) auto;
-  width: min(90vw, 32rem);
-  padding: clamp(1rem, 5vw, 2rem);
-  box-sizing: border-box;
-  background: white;
-  border: 1px solid #c7dad6;
-  border-radius: 1rem;
-  display: grid;
-  gap: 1rem;
-}
-h2 {
+h1,
+h2,
+h3,
+p {
   margin: 0;
 }
-label {
+h2 {
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+}
+a {
+  color: var(--blue);
+  text-underline-offset: 4px;
+}
+.card,
+dialog form,
+article,
+details[open] {
   display: grid;
-  gap: 0.4rem;
-}
-.inline {
-  display: flex;
-  align-items: center;
-}
-input,
-button,
-textarea,
-select {
-  padding: 0.65rem;
-  font: inherit;
-  border: 1px solid #8ea9a3;
-  border-radius: 0.5rem;
+  gap: 1rem;
   min-width: 0;
 }
+.card {
+  margin: 0 auto;
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: white;
+  box-shadow: var(--shadow);
+}
+.card > *,
+form > *,
+article > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry .card {
+  margin: 5vh auto;
+  max-width: 32rem;
+  padding: clamp(22px, 4vw, 42px);
+}
+.entry {
+  min-height: calc(100dvh - 72px);
+  background: radial-gradient(ellipse at top, #dbeaff, transparent 65%);
+  padding: 20px;
+}
+.card form,
+label {
+  display: grid;
+  gap: 0.5rem;
+}
+label {
+  font-weight: 600;
+  font-size: 0.91rem;
+}
+.inline,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+input,
+select,
+button,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #bfcde0;
+  border-radius: 9px;
+  padding: 0.55rem 0.85rem;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  min-height: 42px;
+}
+input[type='checkbox'] {
+  min-height: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--blue);
+}
 button {
-  background: #126558;
-  color: white;
+  font-weight: 600;
   cursor: pointer;
+  color: #fff;
+  background: var(--blue);
+  border-color: transparent;
+  transition: background 0.15s;
+}
+button:hover {
+  filter: brightness(0.94);
 }
 button:disabled {
   opacity: 0.55;
   cursor: default;
 }
+button.secondary,
+button[type='button']:not(.primary) {
+  background: white;
+  color: var(--blue);
+  border-color: var(--line);
+}
 [role='alert'],
 small {
-  color: #9c2929;
+  color: #ad2638;
+  overflow-wrap: anywhere;
 }
 [role='alert']:empty {
   display: none;
 }
-.card form,
-.card article,
-.card details[open] {
-  display: grid;
-  gap: 0.7rem;
-}
-.card > *,
-.card label,
-.card form {
-  min-width: 0;
+pre {
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.card button,
-.card input:not([type='checkbox']),
-.card select {
-  min-height: 44px;
-  box-sizing: border-box;
+summary {
+  cursor: pointer;
 }
-.card a {
-  color: #126558;
+@media (pointer: coarse) {
+  a {
+    display: inline-flex;
+    align-items: center;
+  }
+  a,
+  summary,
+  button,
+  input,
+  select,
+  textarea,
+  .inline {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
-@media (min-width: 50rem) {
-  .card:has(article, details) {
-    width: min(90vw, 54rem);
+@media (max-width: 820px) {
+  :root {
+    --rail: 0px;
+  }
+  .entry {
+    padding: 12px;
+  }
+  .card {
+    padding: 14px;
+  }
+  h2 {
+    font-size: 1.25rem;
+  }
+}
+
+.actions > h2 {
+  margin-inline-end: auto;
+}
+dialog > form,
+dialog > article {
+  margin-bottom: 14px;
+}
+dialog > button {
+  margin: 6px 0;
+  margin-inline-end: 6px;
+}
+input[type='search'] {
+  width: 100%;
+}
+@media (pointer: coarse) {
+  .inline:has(input[type='checkbox']) {
+    min-height: 44px;
   }
 }

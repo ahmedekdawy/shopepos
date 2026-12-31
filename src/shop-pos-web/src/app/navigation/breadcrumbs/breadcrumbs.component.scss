@@ -1,0 +1,15 @@
+nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+a {
+  text-decoration: none;
+}
+[aria-current] {
+  font-weight: 600;
+  color: var(--ink);
+}

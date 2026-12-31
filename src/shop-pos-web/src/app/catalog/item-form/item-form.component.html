@@ -1,0 +1,35 @@
+@let item = row();
+<p>
+  <bdi>{{ item.code }}</bdi> · <bdi>{{ item.barcode }}</bdi>
+</p>
+<p>{{ label(item.category) }} · {{ label(item.unit) }}</p>
+@if (!priceAllowed()) {
+  <p>
+    <bdi>{{ item.salePrice }} {{ item.currency }}</bdi>
+  </p>
+}
+@if (editable()) {
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <fieldset [disabled]="busy()">
+      <label
+        >{{ t('الاسم بالعربية', 'Arabic name') }}<input dir="rtl" formControlName="nameAr"
+      /></label>
+      <label
+        >{{ t('الاسم بالإنجليزية', 'English name') }}<input dir="ltr" formControlName="nameEn"
+      /></label>
+      @if (priceAllowed()) {
+        <label
+          >{{ t('سعر البيع', 'Sale price') }} · {{ item.currency
+          }}<input dir="ltr" inputmode="decimal" formControlName="salePrice"
+        /></label>
+      }
+      <label class="inline"
+        ><input type="checkbox" formControlName="isActive" />{{ t('نشط', 'Active') }}</label
+      >
+      <button [disabled]="!hasChanges()">{{ t('حفظ', 'Save') }}</button>
+    </fieldset>
+  </form>
+} @else {
+  <p>{{ item.isActive ? t('نشط', 'Active') : t('غير نشط', 'Inactive') }}</p>
+}
+<div role="alert">{{ notice() }}</div>

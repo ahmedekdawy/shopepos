@@ -1,0 +1,96 @@
+<ng-template #controls let-advanced>
+  @for (f of visible(); track f.key) {
+    @if (advanced || !f.advanced) {
+      @let v =
+        advanced
+          ? draft()?.[f.key] || ''
+          : $first
+            ? (text() ?? filters()[f.key] ?? '')
+            : filters()[f.key] || '';
+      @if (f.path) {
+        <shop-lookup
+          [label]="label(f)"
+          [path]="f.path"
+          [value]="v"
+          (selectChoice)="choices.set($event.id, $event); change(f, $event.id, advanced)"
+        />
+      } @else {
+        <label
+          >{{ label(f) }}
+          @if (f.options) {
+            <select [value]="v" (change)="change(f, $any($event.target).value, advanced)">
+              <option value="">{{ lang.label('الكل', 'All') }}</option>
+              @for (opt of f.options; track opt) {
+                <option [value]="opt" [selected]="v === opt">{{ display(f, opt) }}</option>
+              }
+            </select>
+          } @else {
+            <input
+              [type]="f.date ? 'datetime-local' : 'search'"
+              [value]="v"
+              (input)="change(f, $any($event.target).value, advanced)"
+              (keydown.enter)="!advanced && search()"
+            />
+          }
+        </label>
+      }
+      @if ($first && !advanced) {
+        <button type="button" class="primary" (click)="search()">
+          {{ lang.label('بحث', 'Search') }}
+        </button>
+      }
+    }
+  }
+</ng-template>
+<div class="bar">
+  @if (searchFields().length > fields().length) {
+    <label
+      >{{ lang.label('نوع البحث', 'Search mode')
+      }}<select
+        [value]="barcode() ? 'barcode' : 'text'"
+        (change)="setMode($any($event.target).value === 'barcode')"
+      >
+        <option value="text">{{ lang.label('نص', 'Text') }}</option>
+        <option value="barcode">{{ lang.label('باركود', 'Barcode') }}</option>
+      </select></label
+    >
+  }
+  <ng-container *ngTemplateOutlet="controls; context: { $implicit: false }" />
+  <button type="button" (click)="draft.set({ ...filters() }); invalid.set(false)">
+    {{ lang.label('فلاتر متقدمة', 'Advanced filters') }} ({{ active().length }})
+  </button>
+</div>
+@if (invalid() && !draft()) {
+  <p role="alert">{{ lang.label('نهاية الفترة يجب أن تلي البداية', 'End must follow start') }}</p>
+}
+@if (active().length) {
+  <div class="chips">
+    @for (f of active(); track f.key) {
+      <button (click)="changeChip(f)">{{ label(f) }} · {{ display(f, filters()[f.key]) }} ×</button>
+    }
+    <button class="secondary" (click)="submit({})">
+      {{ lang.label('مسح الكل', 'Clear all') }}
+    </button>
+  </div>
+}
+@if (draft(); as values) {
+  <shop-drawer
+    [title]="lang.label('فلاتر متقدمة', 'Advanced filters')"
+    (dismiss)="draft.set(null); invalid.set(false)"
+  >
+    <div class="stack">
+      <ng-container *ngTemplateOutlet="controls; context: { $implicit: true }" />
+      @if (invalid()) {
+        <p role="alert">
+          {{ lang.label('نهاية الفترة يجب أن تلي البداية', 'End must follow start') }}
+        </p>
+      }
+      <button (click)="submit(values)">{{ lang.label('تطبيق', 'Apply') }}</button><button
+        class="secondary"
+        (click)="draft.set(null); invalid.set(false)"
+      >
+        {{ lang.label('إلغاء', 'Cancel') }}
+      </button>
+    </div></shop-drawer
+  >
+}

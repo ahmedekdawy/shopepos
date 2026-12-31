@@ -1,0 +1,22 @@
+<dialog
+  #panel
+  [class.start]="start()"
+  [attr.aria-label]="title()"
+  (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); dismiss.emit()"
+  (cancel)="$event.preventDefault(); dismiss.emit()"
+>
+  @if (parent()) {
+    <button type="button" (click)="dismiss.emit()">{{ parent() }}</button>
+  }
+  <div>
+    <h2>{{ title() }}</h2>
+    <button
+      class="secondary"
+      [attr.aria-label]="lang.label('إغلاق', 'Close')"
+      (click)="dismiss.emit()"
+    >
+      ×
+    </button>
+  </div>
+  <ng-content />
+</dialog>

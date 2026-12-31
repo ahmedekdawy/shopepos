@@ -1,0 +1,83 @@
+<section class="card">
+  <div class="actions">
+    <h2>{{ t('بيانات الدور', 'Role details') }}</h2>
+    <button class="secondary" (click)="back()">{{ t('الأدوار', 'Roles') }}</button>
+  </div>
+  <div role="alert">{{ notice() }}</div>
+  @if (stale()) {
+    <p role="alert">
+      {{
+        t(
+          'تغيرت الصلاحيات. راجع النسخة الحالية قبل الحفظ.',
+          'Permissions changed. Review the current version before saving.'
+        )
+      }}
+    </p>
+    <button (click)="init()">
+      {{ t('إلغاء تعديلاتي وإعادة التحميل', 'Discard my edits and refresh') }}
+    </button>
+  }
+  @if (ready()) {
+    <fieldset [disabled]="locked() || busy() || !session.allows('roles.manage') || stale()">
+      <label>{{ t('بالعربية', 'Arabic name') }}<input [formControl]="ar" /></label
+      ><label>{{ t('بالإنجليزية', 'English name') }}<input [formControl]="en" /></label>
+      @if (!locked() && session.allows('roles.manage')) {
+        <button (click)="save(false)">{{ t('حفظ الدور', 'Save role') }}</button>
+      }
+    </fieldset>
+    @if (id !== 'new') {
+      <div class="actions">
+        <label
+          >{{ t('الصلاحيات', 'Permissions')
+          }}<input type="search" [formControl]="query" (keydown.enter)="search()" /></label
+        ><button (click)="search()">{{ t('بحث', 'Search') }}</button>
+      </div>
+      <fieldset [disabled]="busy() || locked() || stale() || !session.allows('permissions.assign')">
+        @for (row of rows(); track row.p.id) {
+          <div class="actions">
+            <label class="inline"
+              ><input type="checkbox" [formControl]="row.enabled" />{{ label(row.p) }}</label
+            >
+            @if (row.enabled.value) {
+              <label class="inline"
+                >{{ t('النطاق', 'Scope')
+                }}<select [formControl]="row.scope">
+                  <option value="own">{{ t('خاص', 'Own') }}</option>
+                  <option value="all">{{ t('الكل', 'All') }}</option>
+                </select></label
+              >
+              @if (row.p.code === 'sales.discount') {
+                <label class="inline"
+                  ><input type="checkbox" [formControl]="row.unlimited" />{{
+                    t('بلا حد', 'Uncapped')
+                  }}</label
+                >
+                @if (!row.unlimited.value) {
+                  <label
+                    >{{ t('الخصم', 'Discount') }} %<input
+                      type="number"
+                      min="0"
+                      max="100"
+                      [formControl]="row.limit"
+                  /></label>
+                }
+              }
+            }
+          </div>
+        }
+      </fieldset>
+      <shop-pager
+        [page]="page()"
+        [size]="size()"
+        [total]="total()"
+        (jump)="search($event)"
+        (resize)="search(1, $event)"
+      />
+      @if (!locked() && session.allows('permissions.assign')) {
+        <button [disabled]="busy() || stale()" (click)="save(true)">
+          {{ t('حفظ الصلاحيات', 'Save grants') }}
+        </button>
+      }
+    }
+  }
+</section>

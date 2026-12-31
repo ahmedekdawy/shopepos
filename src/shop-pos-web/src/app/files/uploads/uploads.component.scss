@@ -1,0 +1,13 @@
+:host {
+  display: grid;
+  gap: 10px;
+}
+input {
+  background: var(--soft);
+  border: 1px dashed #86a3cc;
+  padding: 18px;
+}
+progress {
+  accent-color: var(--blue);
+  width: 100%;
+}

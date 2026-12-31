@@ -1,11 +1,27 @@
- <section class="card">
+<section class="card">
+  <div class="actions">
     <h2>{{ types ? t('أنواع المحلات', 'Store types') : t('المحلات', 'Shops') }}</h2>
     @if (types) {
+      <button class="primary-action" (click)="creating.set(true)">{{ t('إضافة', 'Add') }}</button>
+    }
+  </div>
+  <shop-grid
+    [path]="path"
+    sort="name"
+    [columns]="columns"
+    [fields]="fields"
+    (open)="selected.set($event)"
+  />
+  @if (creating()) {
+    <shop-drawer [title]="t('إضافة', 'Add')" (dismiss)="cancelCreate()">
       <label>{{ t('الاسم بالعربية', 'Arabic name') }}<input [formControl]="ar" /></label
       ><label>{{ t('الاسم بالإنجليزية', 'English name') }}<input [formControl]="en" /></label>
       <button (click)="create()">{{ t('إضافة', 'Add') }}</button>
-    }
-    @for (row of rows(); track row.id) {
+      <div role="alert">{{ notice() }}</div></shop-drawer
+    >
+  }
+  @if (selected(); as row) {
+    <shop-drawer [title]="label(row)" (dismiss)="selected.set(null); deleting.set(null)">
       <article>
         <h3>{{ label(row) }}</h3>
         @if (types && row.status === 'pending') {
@@ -44,6 +60,8 @@
           </div>
         }
       </article>
-    }
-    <div role="alert">{{ notice() }}</div>
-  </section>
+      <div role="alert">{{ notice() }}</div></shop-drawer
+    >
+  }
+  <div role="alert">{{ notice() }}</div>
+</section>

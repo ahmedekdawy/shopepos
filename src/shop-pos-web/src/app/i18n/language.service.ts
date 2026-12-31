@@ -23,6 +23,9 @@ export class LanguageService {
       });
     }
   }
+  label(ar: string | null | undefined, en: string | null | undefined) {
+    return (this.i18n.currentLang() === 'en' ? en || ar : ar || en) || '';
+  }
   get locale() {
     return this.i18n.currentLang() === 'ar' ? 'ar-EG' : 'en-GB';
   }

@@ -1,14 +1,33 @@
- <ul>
-    @for (item of items(); track item.route) {
-      <li>
-        @if (item.children.length) {
-          <strong>{{ i18n.currentLang() === 'ar' ? item.titleAr : item.titleEn }}</strong>
-          <shop-menu [items]="item.children" />
-        } @else {
-          <a [routerLink]="item.route">{{
-            i18n.currentLang() === 'ar' ? item.titleAr : item.titleEn
-          }}</a>
+<ul>
+  @for (item of items(); track item.route) {
+    @let title = lang.label(item.titleAr, item.titleEn);
+    <li>
+      @if (item.children.length) {
+        @if (!compact()) {
+          <strong>{{ title }}</strong>
         }
-      </li>
-    }
-  </ul>
+        <shop-menu [items]="item.children" [compact]="compact()" />
+      } @else {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+          ariaCurrentWhenActive="page"
+          [attr.aria-label]="title"
+          [title]="title"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              [attr.d]="
+                icons[item.route] || 'M4 4h6v6H4Z M14 4h6v6h-6Z M4 14h6v6H4Z M14 14h6v6h-6Z'
+              "
+            />
+          </svg>
+          @if (!compact()) {
+            <span>{{ title }}</span>
+          }
+        </a>
+      }
+    </li>
+  }
+</ul>

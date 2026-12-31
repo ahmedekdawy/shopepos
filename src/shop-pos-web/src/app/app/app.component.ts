@@ -37,7 +37,10 @@ export class App {
     this.logo.set('');
     if (!id || !this.session.allows('tenant_profile.manage')) return;
     const request = this.http
-      .get(API_BASE + 'uploads/' + id + '/content?size=64', { responseType: 'blob', withCredentials: true })
+      .get(API_BASE + 'uploads/' + id + '/content?size=64', {
+        responseType: 'blob',
+        withCredentials: true,
+      })
       .subscribe({
         next: (blob) => this.logo.set(URL.createObjectURL(blob)),
         error: () => this.logo.set(''),
@@ -53,6 +56,8 @@ export class App {
 
   constructor() {
     this.i18n.setTranslation('ar', {
+      failedRoute: 'تعذر فتح الرئيسية. تحقق من الاتصال.',
+      retry: 'إعادة المحاولة',
       shops: 'المحلات',
       types: 'أنواع المحلات',
       tickets: 'تذاكر الدعم',
@@ -75,6 +80,8 @@ export class App {
       language: 'اللغة',
     });
     this.i18n.setTranslation('en', {
+      failedRoute: 'Home could not open. Check your connection.',
+      retry: 'Retry',
       shops: 'Shops',
       types: 'Store types',
       tickets: 'Support tickets',

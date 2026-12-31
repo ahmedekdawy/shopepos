@@ -1,3 +1,4 @@
+import { GridReturn } from '../shared/grid-return';
 import { HttpInterceptorFn } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -16,6 +17,7 @@ export interface Profile {
 }
 export interface MenuItem {
   route: string;
+  icon?: string | null;
   titleAr: string;
   titleEn: string;
   children: MenuItem[];
@@ -31,6 +33,9 @@ interface Challenge {
 export class Session {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  readonly memory = inject(GridReturn);
+  readonly generation = signal(0);
+  readonly navigationFailed = signal(false);
   private token = '';
   private rotation?: Promise<void>;
   readonly profile = signal<Profile | null>(null);
@@ -53,14 +58,31 @@ export class Session {
     if ('challenge' in result) return result.challenge;
     this.token = result.accessToken;
     await this.load();
-    await this.router.navigateByUrl('/');
+    await this.openHome();
     return '';
+  }
+  async openHome() {
+    this.navigationFailed.set(false);
+    try {
+      if (!(await this.router.navigateByUrl('/'))) this.navigationFailed.set(true);
+    } catch {
+      this.navigationFailed.set(true);
+    }
   }
   async load() {
     const token = this.token;
     const profile = await firstValueFrom(this.api.request<Profile>('GET', 'me'));
     const menu = await firstValueFrom(this.api.request<MenuItem[]>('GET', 'me/menu'));
     if (token === this.token) {
+      const old = this.profile();
+      if (
+        old?.id !== profile.id ||
+        old.tenantId !== profile.tenantId ||
+        JSON.stringify(old.grants) !== JSON.stringify(profile.grants)
+      ) {
+        this.memory.clear();
+        this.generation.update((x) => x + 1);
+      }
       this.profile.set(profile);
       this.menu.set(menu);
     }
@@ -116,6 +138,9 @@ export class Session {
     }
   }
   clear() {
+    this.memory.clear();
+    this.generation.update((x) => x + 1);
+    this.navigationFailed.set(false);
     this.token = '';
     this.profile.set(null);
     this.menu.set([]);
@@ -141,7 +166,10 @@ export const sessionInterceptor: HttpInterceptorFn = (r, next) => {
           }),
         );
       if (e.status === 403) {
+        session.generation.update((x) => x + 1);
+        session.memory.clear();
         session.denied.set(true);
+        void session.openHome();
         if (!r.url.includes('/me')) void session.load().catch(() => session.clear());
       }
       return throwError(() => e);

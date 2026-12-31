@@ -1,0 +1,11 @@
+<section class="card">
+  <a routerLink="/items" replaceUrl>{{ t('الأصناف', 'Items') }}</a>
+  @if (busy()) {
+    <p role="status">{{ t('جارٍ تحميل الصنف…', 'Loading item…') }}</p>
+  }
+  @if (item(); as row) {
+    <h2>{{ label(row) }}</h2>
+    <shop-item-form [row]="row" (saved)="saved()" />
+  }
+  <div role="alert">{{ notice() }}</div>
+</section>
