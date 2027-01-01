@@ -18,3 +18,9 @@ Angular production build succeeded. Vitest passed 29/29 tests in 13 files includ
 Chrome loaded the production build on an isolated loopback origin. Disconnecting during first installation could fail the reload. After the worker served an online navigation, offline reload returned HTTP 200 from the worker, displayed the Arabic offline message and restored the login form on reconnect. This verifies the installed worker, not a first visit without connectivity. Login and navigation checks used simulated API responses and no live accounts.
 
 SC-001 and SC-002 participant timings remain unmeasured. SC-003 and real barcode traversal require Catalog 002 with the prescribed dataset. SC-007 requires Reports 007 and posted documents. Keep these acceptance checks open.
+
+## Continued implementation checks
+
+The Catalog adapter maps localized name/code, exact barcode strings, category, active state and template properties. Variant rows route to the item editor. Simple rows open a drawer with a Catalog-owned optional update command. Edits require view and management grants, and price changes additionally require `items.price.change`. Failed saves retain the dirty form. Browser Back, parent navigation and successful last-row removal return to the saved Items view. These behaviors are covered by 38 frontend tests.
+
+The real Catalog 002 API and its 10,000-record dataset are absent from this checkout, so barcode uniqueness, 100 timed changes and participant timing remain unverified. Reports 007 is also absent, so reconciliation remains open.

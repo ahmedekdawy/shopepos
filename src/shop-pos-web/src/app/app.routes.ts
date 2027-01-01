@@ -52,25 +52,21 @@ export const routes: Routes = [
   {
     path: 'users/:id',
     canActivate: [signedIn],
-    canDeactivate: [editorExit],
     loadComponent: () => import('./users/users/users.component').then((m) => m.UsersComponent),
   },
   {
     path: 'users',
-    canDeactivate: [editorExit],
     canActivate: [signedIn],
     loadComponent: () => import('./users/users/users.component').then((m) => m.UsersComponent),
   },
   {
     path: 'platform/tenants',
-    canDeactivate: [editorExit],
     canActivate: [signedIn],
     loadComponent: () =>
       import('./platform/approvals/approvals.component').then((m) => m.ApprovalsComponent),
   },
   {
     path: 'platform/store-types',
-    canDeactivate: [editorExit],
     data: { types: true },
     canActivate: [signedIn],
     loadComponent: () =>
@@ -79,7 +75,6 @@ export const routes: Routes = [
   {
     path: 'roles/:id',
     canActivate: [signedIn],
-    canDeactivate: [editorExit],
     loadComponent: () =>
       import('./roles/role-editor/role-editor.component').then((m) => m.RoleEditorComponent),
   },
@@ -91,12 +86,10 @@ export const routes: Routes = [
   {
     path: 'pages/:id',
     canActivate: [signedIn],
-    canDeactivate: [editorExit],
     loadComponent: () => import('./pages/pages/pages.component').then((m) => m.PagesComponent),
   },
   {
     path: 'pages',
-    canDeactivate: [editorExit],
     canActivate: [signedIn],
     loadComponent: () => import('./pages/pages/pages.component').then((m) => m.PagesComponent),
   },
@@ -125,14 +118,12 @@ export const routes: Routes = [
   },
   {
     path: 'support',
-    canDeactivate: [editorExit],
     canActivate: [signedIn],
     loadComponent: () =>
       import('./support/tickets/tickets.component').then((m) => m.TicketsComponent),
   },
   {
     path: 'platform/tickets',
-    canDeactivate: [editorExit],
     data: { platform: true },
     canActivate: [signedIn],
     loadComponent: () =>
